@@ -8,7 +8,7 @@ Each dataset has `name` (process activity) and `ref_product` (reference product)
 
 ## Search tools
 
-**`batch_search_lca_datasets`** (preferred for BOM): one call, multiple materials, server-side parallel. Accepts JSON array of `{name, query, entity_terms}`. Returns compact summary to context + full results to `output_file`. Use this for initial matching rounds.
+**`batch_search_lca_datasets`** (preferred for BOM): one call, multiple materials, server-side parallel. Accepts JSON array of `{name, query, entity_terms}`. Returns top N candidates per material directly in context. Use for initial matching rounds.
 
 **`search_lca_datasets`**: single-material search. Use for retries and edge cases where you need to adjust parameters per material.
 

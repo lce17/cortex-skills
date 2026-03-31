@@ -60,26 +60,22 @@ Creates `progress.json` — survives context compression. **Read before every ba
 
 Read [references/search-guide.md](references/search-guide.md) before your first search.
 
-**Use `batch_search_lca_datasets` for efficient matching.** One call searches all materials in parallel server-side, returns a summary to context and full results to a file:
+**Use `batch_search_lca_datasets` for efficient matching.** One call searches all materials in parallel server-side:
 
-```bash
-# AI calls MCP tool with queries JSON array + output_file path
+```
 batch_search_lca_datasets(
   queries='[{"name":"Stainless steel","query":"steel production chromium","entity_terms":"不锈钢,304"},...]',
   sources="HiQLCD",
-  location_codes="CN*",
-  output_file="batch-hiqlcd.json"
+  location_codes="CN*"
 )
 ```
 
-The tool returns a compact summary (top match + GWP per material) in context. Full results are in the output file — read it only for materials that need closer inspection.
-
-After searching, call `lookup_lca_datasets` for matched keys to get detail links. Then merge into progress:
+Returns all candidates (top 3 per material) directly in context. AI evaluates matches, picks best candidate per material, then calls `lookup_lca_datasets` for detail links. Write results to a local JSON file, then merge:
 
 ```
-┌→ batch_search → lookup → merge → stats
+┌→ batch_search → evaluate → Write batch.json → lookup → merge → stats
 │   ↓
-│  unmatched? → retry with synonyms/upstream/proxy
+│  unmatched? → retry with search_lca_datasets (single, adjusted params)
 │   ↓
 └── repeat until retry yields zero new matches
     ↓
@@ -91,7 +87,7 @@ python ${CLAUDE_SKILL_DIR}/scripts/progress.py merge progress.json batch-hiqlcd.
 python ${CLAUDE_SKILL_DIR}/scripts/progress.py stats progress.json
 ```
 
-For multi-database comparison, call `batch_search` once per database (different `sources` parameter). Subagents are still useful for very large BOMs (50+ materials) where even batch search benefits from parallel calls.
+For multi-database comparison, call `batch_search` once per database. For very large BOMs (50+ materials), split into multiple batch_search calls or use subagents.
 
 ### Step 5: QA (loop) → Step 6: Export
 
