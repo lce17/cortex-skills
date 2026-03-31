@@ -18,11 +18,11 @@ description: 'Handles BOM-to-LCA workflows — cleaning material lists, matching
 ## How It Works
 
 ```
-Read BOM → Build queries → Search → Evaluate → Retry → Export
-              ↑ the skill           ↑ the tool    ↑ the loop
+Read BOM → Build queries → Search → Save to file → Read file → Evaluate → Retry → Export
+              ↑ the skill    ↑ MCP tool  ↑ CRITICAL     ↑ from file   ↑ the loop
 ```
 
-The tool (`batch_search`) returns raw candidates. You evaluate each `flow` field, accept or retry, and loop until done.
+The tool (`batch_search`) returns raw candidates **in context only**. You must Write them to a JSON file immediately, then Read the file to evaluate. Context compresses; files persist.
 
 ---
 
@@ -99,14 +99,23 @@ For material-specific GWP ranges: [references/categories.md](references/categori
     → remaining: AskUserQuestion with proxy suggestions
 ```
 
-**Call once per database:**
+**Call once per database, immediately save results to file:**
 ```
-batch_search_lca_datasets(
+# 1. Call
+result = batch_search_lca_datasets(
   queries='[{"name":"Stainless steel","query":"steel production chromium steel 18/8","entity_terms":"不锈钢,304"}, ...]',
-  sources="HiQLCD",
+  sources="HiQLCD:1.4.0",
   system_model="cut_off"
 )
+
+# 2. IMMEDIATELY write to file — context compresses, files don't
+Write result → batch_hiqlcd.json
+
+# 3. Read back to evaluate
+Read batch_hiqlcd.json → evaluate each material
 ```
+
+**Why save to file:** MCP tools return data in context, but context gets compressed on long sessions. If you don't save to file immediately, you lose the raw results and can't re-evaluate. Always: `batch_search → Write to file → Read file to evaluate`.
 
 Tool returns candidates with `flow`, `gwp`, `loc`, `key`, `score`. **Don't trust score ranking — evaluate the `flow` field yourself:**
 
