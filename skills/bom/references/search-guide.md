@@ -1,78 +1,66 @@
-# BOM Batch Search Guide
+# LCA Database Search Guide
 
-## How LCA database search works
+## How LCA databases work
 
-LCA databases index by **process activity**, not product name. Searching is translating what the BOM says ("Q235 carbon steel plate") into what the database has ("steel production, converter, unalloyed").
+LCA databases index by **process activity**, not product name. The dataset name describes the production process; the `flow` (reference product) is what you actually match against.
 
-Each dataset has `name` (process activity) and `ref_product` (reference product). Judge matches by ref_product, not name.
+Each dataset has: `dataset_name` (process), `flow_name` (product), `source`, `version`, `system_model`, `gwp100`, `unit`, `location_code`.
 
 ## Search tools
 
-**`batch_search_lca_datasets`** (preferred for BOM): one call, multiple materials, server-side parallel. Accepts JSON array of `{name, query, entity_terms}`. Returns top N candidates per material directly in context. Use for initial matching rounds.
+**`batch_search_lca_datasets`** — one call, multiple materials, server-side parallel. Returns top N candidates per material. Use for initial matching.
 
-**`search_lca_datasets`**: single-material search. Use for retries and edge cases where you need to adjust parameters per material.
+**`search_lca_datasets`** — single material. Use for retries with adjusted queries.
 
-**`lookup_lca_datasets`**: batch fetch detail links by dataset key. Call after search to get URLs for the final Excel.
+**`lookup_lca_datasets`** — batch fetch detail links by dataset key. Call after matching to get URLs for Excel.
 
-## Query construction
+## Query construction principles
 
-1. **query in English**, close to database naming style: `"steel production, converter, unalloyed"`, `"polyethylene production, granulate"`
-2. **entity_terms are critical** — put bilingual synonyms (Chinese name, English name, abbreviation, chemical name, trade name) to maximize recall
-3. **location_codes are preference, not filter** — `CN*` boosts Chinese data but doesn't exclude global results
-4. **One search per material is the goal** — construct good queries to avoid multiple retries
+1. **Think: what IS this material?** → translate to database naming. You have the domain knowledge — use it.
+2. **Ecoinvent: try "market for X" first** — covers most standard materials. Fall back to "X production" for specific routes.
+3. **HiQLCD: Chinese queries score ~2x higher** — use Chinese chemical/material names as query.
+4. **entity_terms: bilingual** — query matches DB naming, entity_terms adds Chinese + English + abbreviation + chemical formula.
+5. **One batch per database** — don't mix sources in a single batch_search call.
 
 ## Retry strategies — LCA professional thinking
 
-When initial search (matching database naming) fails, apply LCA domain reasoning to find the best alternative. These strategies are ordered by preference — use the highest-level match available.
+When initial search fails, apply domain reasoning. Ordered by preference:
 
 ### Precursor / upstream (前驱体)
-BOM says a **processed product**; database has its **raw material**. Raw material production dominates total GWP.
-- Copper tube → **cathode copper** (forming <5% of GWP)
-- Steel plate → **steel billet** (rolling <3%)
-- Aluminium profile → **aluminium ingot** (extrusion <2%)
-- Nylon fabric → **polyamide granulate**
+BOM says processed product; database has raw material. Raw material dominates GWP.
+- Copper tube → cathode copper (forming <5% of GWP)
+- Steel plate → steel billet (rolling <3%)
+- Nylon fabric → polyamide granulate
 
 ### Process-similar substitute (工艺相似)
-Database lacks the exact material but has one with **similar chemistry and energy intensity**.
-- PBT → **PET** — both condensation polyesters, GWP ±15% (实测: PBT 在两个数据库都不存在，PET 是最佳 proxy)
-- ABS → **HIPS** — both styrenic polymers
-- PC+GF30 → **polycarbonate (unfilled)** + note "GF30 adds ~15% to GWP"
+Database lacks exact material; use one with similar chemistry and energy intensity.
+- PBT → PET (both condensation polyesters, ±15%)
+- ABS → HIPS (both styrenic polymers)
 
 ### Component weight-average (主材料加权)
-For alloys with no direct dataset, calculate from pure components:
-- Brass ≈ Cu(6.67)×65% + Zn(4.08)×35% = 5.75 → 实测 vs Ecoinvent 5.67, 误差 1.4% ✅
-- Cupronickel ≈ Cu×75% + Ni×25%
-- Bimetal ≈ Cu×50% + Steel×50%
+For alloys/composites with no direct dataset:
+- Brass ≈ Cu×65% + Zn×35% (tested: 1.4% error vs Ecoinvent)
 - GF30 composite ≈ base resin×70% + glass fibre×30%
 
 ### Category proxy (类别替代)
-Last resort — use generic representative from same category. Only acceptable for <1% contribution items.
-- Unknown plastic → HDPE
-- Unknown metal → steel, low-alloyed
+Last resort, only for <1% contribution items.
 
-**Always document:** which strategy was used, bias direction, percentage of total impact affected.
+**Always document:** which strategy, bias direction, % of total impact.
 
-## Query construction — bilingual entity_terms
+## Database-specific notes
 
-`query` matches database naming conventions (English for EI, Chinese for HiQLCD); `entity_terms` adds bilingual synonyms boosted on `search_text`:
+### Ecoinvent
+- "market for X" includes transport/logistics — more representative for Scope 3
+- "X production" is single process — use when you need specific production route
+- Has broad coverage: alloys, specialty chemicals, paper industry materials
+- `source_version` field enables version-specific filtering (e.g., "Ecoinvent:3.12.0")
 
-```json
-{"query": "market for brass", "entity_terms": "黄铜, brass, copper zinc alloy, H62"}
-{"query": "阴极铜 电解", "entity_terms": "cathode copper, 电解铜, electrolytic copper"}
-```
+### HiQLCD
+- Strong for Chinese manufacturing data (metals, common plastics, electronics)
+- `dataset_name.zh_CN` indexed — Chinese queries get higher BM25 scores
+- Gaps: many alloys (brass, bronze), some specialty polymers (PBT, PC, UP), silver metal
+- GF plastics: only one generic entry, cannot differentiate PA6/PA66
 
 ## Database aliases
 
 HaiKe / HiQ / 海科 → HiQLCD | EI → Ecoinvent | CM → CarbonMinds | 天工 → TianGong | EF → Environmental Footprints
-
-## Result display
-
-Present matched datasets in a table:
-
-| Column | Content |
-|--------|---------|
-| Name | Hyperlinked (from lookup_details) |
-| Region | Location code |
-| Unit | Functional unit |
-| GWP100 | From tool response; show "—" if empty; "Licensed" if restricted |
-| Source | Database name + version |
