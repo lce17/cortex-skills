@@ -109,8 +109,8 @@
     {
       "id": "lca-format-validator",
       "name": "LCA Format Validator",
-      "description": "解析和校验 LCA 数据包（ILCD XML、openLCA JSON-LD、TIDAS），格式转换和内容检查",
-      "version": "1.0.2",
+      "description": "解析、校验和转换 LCA 数据包（ILCD XML、openLCA JSON-LD、TIDAS）。上传 zip 包时自动触发",
+      "version": "1.1.0",
       "author": "HiQ",
       "tags": [
         "lca",
