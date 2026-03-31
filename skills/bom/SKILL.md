@@ -187,6 +187,8 @@ Use `TodoWrite` throughout so the user sees progress.
 - **PBT+GF30, PC+GF30** — most databases don't have these. Proxy: use PA+GF30 (closest engineering plastic), or unfilled resin + note "GF30 adds ~10-20% to GWP".
 - **Alloy proxies** — when database has no alloy dataset, weight-average the components: Brass ≈ Cu×65% + Zn×35%, Bronze ≈ Cu×88% + Sn×12%, Cupronickel ≈ Cu×75% + Ni×25%. Tested: brass estimate 5.75 vs Ecoinvent actual 5.67 (1.4% error).
 - **Silver** — both databases often return silver compounds (silver paste, silver thiosulfate) instead of silver metal. Be very careful checking the `flow` field.
+- **Capacitors — distinguish type.** BOM says "Film Capacitor" → search "薄膜电容器" (HiQLCD, GWP 6.18), NOT "铝电解电容器" (16.59). Types: film (薄膜), electrolytic (电解), ceramic (陶瓷), tantalum (钽). Always match the specific type from the BOM.
+- **EN_15804 ≠ cut_off.** Some HiQLCD datasets are indexed under EN_15804 system model. If you find a match but its system_model is EN_15804, it violates the cut_off-only rule. Mark it and search for a cut_off alternative, or note the model mismatch.
 - **PWB in Ecoinvent is per m²**, not per kg. Flag the unit mismatch.
 - **Zamak** — search "zinc alloy ingot" or "zamak", not "zinc die casting" (that's the process, not the material).
 - **"Bimetal strip"** — no direct dataset. Proxy with copper-nickel alloy weighted average.
