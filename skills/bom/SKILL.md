@@ -32,21 +32,38 @@ Read with pandas. **Classify before searching** — not everything needs a datab
 | | Services, capital goods (spend-based) |
 | | Activity data (headcount, area, nights) |
 
-### 2. Search
+### 2. Search — local catalog first, then MCP for details
 
-One call per database. Tool builds the OpenSearch DSL server-side — you only pass lightweight params.
+**Step A: Grep the local catalog** (instant, no network)
+
+`references/lca_catalog.tsv` contains 11,541 unique datasets (HiQLCD:1.4.0 + Ecoinvent:3.12.0, cut_off). Columns: source, dataset_name_en, dataset_name_zh, flow_en, flow_zh, unit, location, dataset_key.
+
+```bash
+grep -i "brass\|黄铜" ${CLAUDE_SKILL_DIR}/references/lca_catalog.tsv
+grep -i "sodium hydroxide\|氢氧化钠" ${CLAUDE_SKILL_DIR}/references/lca_catalog.tsv
+```
+
+This finds candidate dataset_keys in milliseconds. Try multiple terms (English name, Chinese name, chemical formula, abbreviation).
+
+**Step B: Lookup GWP and details** (only for matched keys)
+
+```
+lookup_lca_datasets(dataset_keys="key1,key2,key3")
+```
+
+This gets GWP values, detail links, and full metadata — only for the datasets you actually matched. Much faster than batch_search for the whole list.
+
+**Step C: If local catalog misses** — fall back to `batch_search_lca_datasets` or `search_lca_datasets` for fuzzy matching via MCP.
 
 ```
 batch_search_lca_datasets(
-  queries='[{"name":"Stainless steel", "query":"stainless steel 304 不锈钢", "entity_terms":"304, 不锈钢"}, ...]',
+  queries='[{"name":"...", "query":"...", "entity_terms":"..."}]',
   sources="HiQLCD:1.4.0",
   system_model="cut_off"
 )
 ↓
 Write result → batch_hiqlcd.json     ← IMMEDIATELY, before doing anything else
 ```
-
-For single-material retries, use `search_lca_datasets` (simpler, one material at a time).
 
 ### 3. Evaluate
 
