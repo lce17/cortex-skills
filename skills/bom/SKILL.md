@@ -62,7 +62,7 @@ Copy this checklist and track progress:
 ```
 Progress:
 - [ ] Step 0: Gather requirements (AskUserQuestion)
-- [ ] Step 1: Parse → bom.json → validate-bom
+- [ ] Step 1: Parse → bom.json
 - [ ] Step 2: Cleanup (if needed)
 - [ ] Step 3: progress.py init
 - [ ] Step 4: Match → merge → stats → retry
@@ -81,13 +81,7 @@ If the user already specified these, skip to Step 1.
 
 ### Step 1: Parse → bom.json
 
-Read the original file with pandas, write `bom.json` in the format above. Validate it:
-
-```bash
-python ${CLAUDE_SKILL_DIR}/scripts/progress.py validate-bom bom.json
-```
-
-Present summary to user: material count, categories, issues. **This is the last time you read the original file.**
+Read the original file with pandas, write `bom.json` in the format above. Present summary to user: material count, categories, issues. **This is the last time you read the original file.**
 
 ### Step 2: Cleanup
 
@@ -112,7 +106,16 @@ Creates `progress.json`. Context compression will erase your memory, but this fi
 
 Read [references/search-guide.md](references/search-guide.md) before your first search.
 
-**Use subagents for parallel matching.** Split into batches of 5-8, one subagent per batch. Each gets: material names, target databases, search guide content, output file path.
+**Use subagents for parallel matching.** Split into batches of 5-8, one subagent per batch. Each gets: material names, target databases, search guide content, and output file path. Each subagent writes a batch JSON array:
+
+```json
+[
+  {"name": "Stainless steel", "database": "HiQLCD", "dataset_name": "不锈钢...",
+   "region": "CN", "gwp": 4.8, "system_model": "cut-off", "is_proxy": false},
+  {"name": "Stainless steel", "database": "Ecoinvent", "dataset_name": "steel production, chromium...",
+   "region": "GLO", "gwp": 5.2, "system_model": "cut-off", "is_proxy": false}
+]
+```
 
 After batches complete, merge and check stats:
 
@@ -123,19 +126,19 @@ python ${CLAUDE_SKILL_DIR}/scripts/progress.py stats progress.json
 
 **Retry unmatched:** bilingual synonyms, upstream raw material, broader category, or proxy. **Stop** when a round produces zero new matches. Present remaining items via `AskUserQuestion` with proxy suggestions.
 
-### Step 5: Export
-
-```bash
-python ${CLAUDE_SKILL_DIR}/scripts/export_results.py progress.json output.xlsx
-```
-
-### Step 6: QA
+### Step 5: QA
 
 ```bash
 python ${CLAUDE_SKILL_DIR}/scripts/progress.py qa progress.json
 ```
 
-The script checks: coverage (all materials accounted for), GWP completeness, system model consistency, unit consistency, and outlier detection. Fix any issues before exporting.
+Checks: coverage, GWP completeness, system model consistency, unit consistency, outlier detection. Fix any failing checks before exporting.
+
+### Step 6: Export
+
+```bash
+python ${CLAUDE_SKILL_DIR}/scripts/export_results.py progress.json output.xlsx
+```
 
 ---
 
@@ -172,10 +175,12 @@ Always via `AskUserQuestion` — never just print a question.
 ```
 Excel → bom.json (15 materials, 1 duplicate, 1 generic)
 → AskUserQuestion: merge duplicate? clarify "plastic" → PA66-GF30
-→ progress.py init → spawn 2 subagents
-→ Round 1: 12/15. Retry 3...
-→ Round 2: "paint" → AskUserQuestion: powder/solvent? → 14/15
-→ export_results.py → output.xlsx
+→ progress.py init bom.json HiQLCD
+→ 2 subagents → batch-1.json, batch-2.json
+→ progress.py merge → stats: 12/15
+→ Retry 3 → stats: 14/15
+→ AskUserQuestion: "paint" → powder/solvent?
+→ qa → pass → export_results.py → output.xlsx
 ```
 
 **Multi-database comparison:**
@@ -183,10 +188,11 @@ Excel → bom.json (15 materials, 1 duplicate, 1 generic)
 Excel → bom.json (22 materials, no quantities)
 → AskUserQuestion: functional unit = per kg
 → progress.py init bom.json HiQLCD,Ecoinvent
-→ 3 subagents (8+8+6), both databases
-→ Round 1: HiQLCD 16/22, Ecoinvent 19/22
-→ Round 2: +3 found, 3 proxied
-→ export_results.py → Excel with delta + summary
+→ 3 subagents → batch-1/2/3.json
+→ progress.py merge → stats: HiQLCD 16/22, Ecoinvent 19/22
+→ Retry → merge → stats: 21/22, 1 proxy
+→ qa → "unit_consistency: Multiple units" → fix
+→ export_results.py → output.xlsx (4 sheets)
 ```
 
 ---
