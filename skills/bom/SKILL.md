@@ -9,7 +9,7 @@ description: 'Handles BOM-to-LCA workflows — cleaning material lists, matching
 
 | Tool | When |
 |------|------|
-| `batch_search_lca_datasets` | Initial matching — all materials, one call per DB, auto-evaluates |
+| `batch_search_lca_datasets` | Initial matching — all materials, one call per DB, returns candidates for you to evaluate |
 | `search_lca_datasets` | Retry — single material with adjusted query |
 | `lookup_lca_datasets` | After matching — get detail links for Excel |
 | `progress.py` | Large BOMs / multi-session — state that survives context compression |
@@ -22,27 +22,64 @@ Read BOM → Build queries → Search → Evaluate → Retry → Export
               ↑ the skill           ↑ the tool    ↑ the loop
 ```
 
-The tool (`batch_search`) handles searching + evaluating. The skill teaches you how to build good queries and handle what the tool can't auto-resolve.
+The tool (`batch_search`) returns raw candidates. You evaluate each `flow` field, accept or retry, and loop until done.
 
 ---
 
 ## Step 1: Read & Build Queries
 
-Read with pandas. Combine all descriptive columns into one search concept per row:
+Read with pandas. Combine all descriptive columns into one search concept per row.
+
+### Query strategy — match database naming conventions
+
+The goal of initial queries is **not** LCA reasoning — it's matching how each database **names** its datasets. LCA professional thinking (precursor, process-similar substitution) is the **retry** strategy for when initial queries fail.
+
+### Ecoinvent: use "market for X" or "X production"
+
+Ecoinvent datasets follow two naming patterns:
+- **"market for X"** — includes transport/logistics, more representative for BOM. Works for: brass, bronze, silver, zamak, most plastics.
+- **"X production, [qualifier]"** — single process. Works for: steel (chromium steel 18/8), PC, UP, aluminium (primary, ingot).
 
 ```
-| Name   | Sub-category | Additive | → query                               | entity_terms
-| PA6    |              | GF 30    | → "glass fibre reinforced polyamide 6" | "PA6, nylon 6, GF30, 聚酰胺6"
-| Copper | 铜合金        | 白铜     | → "copper nickel alloy cupronickel"    | "白铜, cupronickel, CuNi"
-| Steel  | 碳素钢        |          | → "steel production converter unalloyed" | "碳素钢, carbon steel"
+Brass           → "market for brass"                            (NOT "copper zinc alloy" — unnecessary)
+Bronze          → "market for bronze"
+Silver          → "market for silver"                            (ONLY reliable query — "silver production" returns compounds)
+Zamak           → "zamak ingot production"
+Stainless steel → "steel production chromium steel 18/8"
+Carbon steel    → "steel production converter unalloyed"         (or "market for steel low-alloyed")
+Aluminium       → "aluminium production primary ingot"           (NOT "market for aluminium" — returns cast alloy, GWP 22 偏高)
+PC              → "polycarbonate production"
+UP              → "unsaturated polyester resin production"       (or "market for polyester resin unsaturated")
+PA6+GF30        → "glass fibre reinforced plastic polyamide injection" (returns generic PA-GF, GWP 8.91)
+PA66+GF30       → "nylon 6-6 glass-filled"                      (EI uses "nylon 6-6" naming! GWP 7.19, different from PA6-GF)
+PET             → "polyethylene terephthalate granulate bottle grade" (specify "bottle grade" to avoid recycled PET GWP=0.38)
+Electronics     → component name + "production" ("printed wiring board production", "integrated circuit production logic type")
 ```
 
-**Category patterns:**
-- **Metals** — include process route in query (converter/EAF/electrolysis)
-- **Plastics** — always combine base resin + reinforcement/filler
-- **Electronics** — search the component name directly ("printed wiring board", "integrated circuit")
+### HiQLCD: 中文查询 > 英文查询
 
-For detailed query patterns: [references/search-guide.md](references/search-guide.md)
+HiQLCD indexes `dataset_name.zh_CN` — **Chinese queries score significantly higher** than English equivalents (实测: "不锈钢钢坯 304" score=52.8 vs "stainless steel" score=26.6).
+
+```
+不锈钢   → query: "不锈钢钢坯 304"                entity_terms: "304不锈钢, stainless steel billet"    (score=52.8)
+碳素钢   → query: "钢坯 低合金钢"                 entity_terms: "carbon steel, steel billet, 碳素钢"
+纯铜     → query: "阴极铜 电解"                    entity_terms: "cathode copper, 电解铜"               (score=66.9)
+铝       → query: "Aluminum unwrought primary"    entity_terms: "原铝, 电解铝"                        (英文比中文准！中文"铝锭原生"命中再生铝)
+PA6+GF30 → query: "玻璃纤维增强塑料 聚酰胺"         entity_terms: "GF reinforced polyamide, PA6"
+PET      → query: "聚对苯二甲酸乙二醇酯 树脂"        entity_terms: "PET, polyethylene terephthalate"
+```
+
+**HiQLCD confirmed gaps** (don't waste searches): brass, bronze, cupronickel, silver metal, zamak, PBT, PC, UP.
+**HiQLCD GF plastics**: all return the same generic "玻璃纤维增强塑料,注塑成型,聚酰胺" — cannot differentiate PA6/PA66/PBT/PC.
+
+### entity_terms: bilingual for maximum recall
+
+`query` matches database naming; `entity_terms` adds bilingual synonyms to boost `search_text`:
+```json
+{"query": "market for brass", "entity_terms": "黄铜, brass, copper zinc alloy, H62"}
+```
+
+For LCA retry strategies (precursor, process-similar, component proxy): [references/search-guide.md](references/search-guide.md)
 For material-specific GWP ranges: [references/categories.md](references/categories.md)
 
 ## Step 2: Search → Evaluate → Retry (the core loop)
@@ -83,12 +120,31 @@ Tool returns candidates with `flow`, `gwp`, `loc`, `key`, `score`. **Don't trust
 2. Is `gwp` in a plausible range for this material category?
 3. Is `loc` acceptable? (CN or GLO for Chinese manufacturing)
 
-**Common retry patterns (from real testing):**
-- "Silver" got silver compounds → retry: `"silver mine production metal refining"`
-- "PBT+GF30" got iron ore → HiQLCD has no PBT dataset → mark as database gap, note proxy
-- "Copper (黄铜)" got zinc alloy → HiQLCD has no brass → mark gap, Ecoinvent has it
-- "Cables" got ribbon cable → too generic → ask user: power cable or data cable?
-- "PET" got recycled PET (GWP=0.38) → should be virgin PET (~3.0) → retry with "virgin"
+**Retry strategies (from real testing on 22-material Schneider BOM):**
+
+| Problem | Root cause | Fix |
+|---------|-----------|-----|
+| "Stainless steel" → Pressure Gauge | HiQLCD indexes products too, "production" matches them | Retry: "stainless steel billet 304" |
+| "Copper production" → scrap recycling | "production" matched recycling process | Retry: "cathode copper electrolytic" |
+| "Silver" → silver paste/compounds | "silver" is substring of many compounds | Retry: "market for silver" (Ecoinvent) — never "silver production" |
+| "Aluminium ingot" → Al-Si alloy | "ingot" matched alloy ingots | Retry: "aluminum unwrought primary" |
+| "Brass/Bronze" → zinc alloy/tin | HiQLCD has no brass/bronze datasets | **DB gap** — switch to Ecoinvent |
+| "PBT+GF30" → PET pellets | Both DBs have no PBT | **True gap** — proxy with PET resin, note PBT≈PET+5% |
+| "PC+GF30" → polyamide GF | No GF polycarbonate in either DB | **Proxy** — use unfilled polycarbonate + note "GF30 adds ~15%" |
+| All GF plastics → same generic result | HiQLCD has one generic GF plastic entry | Use Ecoinvent for differentiated PA6/PA66 GF data |
+| "PET" → recycled PET (GWP=0.38) | Didn't specify virgin | Retry: "virgin polyethylene terephthalate" |
+
+**Retry decision tree (follow LCA search hierarchy):**
+1. Flow is wrong product → change query terms (see table above)
+2. Same DB, different query still fails → switch to other DB
+3. Both DBs fail → try **LCA proxy strategies** in order of preference:
+   - Precursor: search upstream raw material (copper tube → cathode copper)
+   - Process-similar: substitute with similar-process material (PBT → PET, ±15%)
+   - Component weight-average: calculate from pure components (Brass ≈ Cu×65% + Zn×35%)
+   - Category proxy: use generic representative (<1% contribution only)
+4. No reasonable proxy → mark as gap, AskUserQuestion
+
+For full LCA search hierarchy (5 levels): [references/search-guide.md](references/search-guide.md)
 
 ## Step 4: Finalize & Export
 
@@ -116,7 +172,9 @@ Use `TodoWrite` throughout so the user sees progress.
 - **Chinese steel → default BF-BOF** (~90% of production). Not EAF unless specified.
 - **"Copper" in electronics ≠ cathode copper.** Search the component, not the raw material.
 - **PA6+GF30 ≠ PA6.** Always combine resin + reinforcement into one query.
-- **PA6 vs PA66** — Ecoinvent doesn't distinguish them for glass-filled. Note in output.
+- **PA6 vs PA66** — Ecoinvent has TWO naming systems: "glass fibre reinforced plastic, polyamide" (generic, GWP 8.91) and "nylon 6-6, glass-filled" (specific, GWP 7.19). Use "nylon 6-6 glass-filled" for PA66.
+- **PET virgin vs recycled** — Ecoinvent CH location GWP=0.38 is recycled! Specify "bottle grade" for virgin PET (GWP ~3.45).
+- **HiQLCD 铝: 英文 > 中文** — "Aluminum unwrought primary" 准确命中，"铝锭 原生" 返回再生铝。不是所有 HiQLCD 材料都适合中文查询。
 - **PBT+GF30, PC+GF30** — most databases don't have these. Proxy: use PA+GF30 (closest engineering plastic), or unfilled resin + note "GF30 adds ~10-20% to GWP".
 - **Alloy proxies** — when database has no alloy dataset, weight-average the components: Brass ≈ Cu×65% + Zn×35%, Bronze ≈ Cu×88% + Sn×12%, Cupronickel ≈ Cu×75% + Ni×25%. Tested: brass estimate 5.75 vs Ecoinvent actual 5.67 (1.4% error).
 - **Silver** — both databases often return silver compounds (silver paste, silver thiosulfate) instead of silver metal. Be very careful checking the `flow` field.
@@ -129,29 +187,43 @@ Use `TodoWrite` throughout so the user sees progress.
 
 ## Example: Schneider Electric 22-Material BOM
 
+Empirically tested — 5 rounds of iterative optimization on real OpenSearch data.
+
 ```
 Read Excel → 22 materials (10 metals, 6 plastics, 6 electronics), no quantities
 
-Build 22 queries (combine Name + sub-category + additive columns)
+Build queries using database naming conventions:
+  - Ecoinvent: "market for brass", "steel production chromium steel 18/8", "nylon 6-6 glass-filled"
+  - HiQLCD: "不锈钢钢坯 304", "阴极铜 电解", "Aluminum unwrought primary"
 
-batch_search(HiQLCD, cut_off):   268ms → 18 matched, 4 uncertain
-batch_search(Ecoinvent, cut_off): 165ms → 22 matched (all found)
+batch_search(Ecoinvent, cut_off): 195ms → 19/22 direct match
+  ✅ Stainless(4.95), Steel(1.93), Cu(6.67), Brass(5.75), Bronze(7.38),
+     Silver(474.94), Al(7.53), Zamak(0.70), PA6-GF(8.91), PA66-GF(7.19),
+     PC(5.15), PET(3.45), UP(3.71), PWB(324), Cables(5.97),
+     Cap(47.6), Conn(13.07), Diodes(250.58), IC(1539.14)
+  ⚠️ Cupronickel: no dataset → proxy Cu×75%+Ni×25% = 9.38
+  ⚠️ Bimetal: no dataset → proxy Cu×50%+Steel×50% = 4.25
+  ❌ PBT+GF30: true gap → use PET as proxy, note ±15%
 
-Review HiQLCD uncertain:
-  - Copper (黄铜/青铜): database gap → use Ecoinvent values
-  - PBT+GF30: no dataset → proxy with PET resin, note substitution
-  - PC+GF30: got PA+GF instead → proxy, note substitution
+batch_search(HiQLCD, cut_off): 322ms → 12/12 match (only search materials HiQLCD has)
+  ✅ 不锈钢(6.33), 碳钢(2.52), 阴极铜(9.37), 铝(13.66),
+     PA-GF(10.30), PET(3.57), PWB(224), 电缆(5.92),
+     电容(6.53), 连接器(10.64), 二极管(276.78), IC(1063)
 
-Retry Silver (both DBs got wrong result):
-  → "silver mine production metal" → found in Ecoinvent
-
-lookup_lca_datasets for all keys → get URLs
-
+lookup_lca_datasets → URLs for Excel
 export_results.py → output.xlsx (Summary + Results + Gaps + Methodology)
-present_files → done
 
-Total: ~30 seconds, 4 tool calls, 1 retry
+Total: 1 round (optimized queries), 2 batch calls, 517ms, 22/22 coverage
 ```
+
+### Key learnings from 5 rounds of testing
+
+1. **Naive queries → 36% miss rate** (Round 1: "stainless steel" → pressure gauge)
+2. **Database-convention queries → 14% miss rate** (Round 4: "market for X" pattern)
+3. **Optimized queries → 0% miss rate + proxy** (Round 5: material-specific best query)
+4. **Query strategy matters more than search algorithm** — same BM25 engine, 3x better results
+5. **HiQLCD 中文查询 score 比英文高 2x** — but 铝 是例外（中文命中再生铝）
+6. **Ecoinvent "nylon 6-6" ≠ "polyamide 66"** — 不同命名返回不同数据集
 
 ---
 

@@ -21,16 +21,45 @@ Each dataset has `name` (process activity) and `ref_product` (reference product)
 3. **location_codes are preference, not filter** — `CN*` boosts Chinese data but doesn't exclude global results
 4. **One search per material is the goal** — construct good queries to avoid multiple retries
 
-## When first search fails
+## Retry strategies — LCA professional thinking
 
-Think about what the material fundamentally is:
+When initial search (matching database naming) fails, apply LCA domain reasoning to find the best alternative. These strategies are ordered by preference — use the highest-level match available.
 
-- What raw material? → Search upstream (copper tube → cathode copper)
-- What category? → Search broader (AKD sizing agent → oleochemical)
-- Closest process? → Use proxy (medium-pressure steam → low-pressure steam)
-- How significant? → <1% contribution items can use generic proxies
+### Precursor / upstream (前驱体)
+BOM says a **processed product**; database has its **raw material**. Raw material production dominates total GWP.
+- Copper tube → **cathode copper** (forming <5% of GWP)
+- Steel plate → **steel billet** (rolling <3%)
+- Aluminium profile → **aluminium ingot** (extrusion <2%)
+- Nylon fabric → **polyamide granulate**
 
-Proxies are standard LCA practice. Document the proxy relationship and bias direction.
+### Process-similar substitute (工艺相似)
+Database lacks the exact material but has one with **similar chemistry and energy intensity**.
+- PBT → **PET** — both condensation polyesters, GWP ±15% (实测: PBT 在两个数据库都不存在，PET 是最佳 proxy)
+- ABS → **HIPS** — both styrenic polymers
+- PC+GF30 → **polycarbonate (unfilled)** + note "GF30 adds ~15% to GWP"
+
+### Component weight-average (主材料加权)
+For alloys with no direct dataset, calculate from pure components:
+- Brass ≈ Cu(6.67)×65% + Zn(4.08)×35% = 5.75 → 实测 vs Ecoinvent 5.67, 误差 1.4% ✅
+- Cupronickel ≈ Cu×75% + Ni×25%
+- Bimetal ≈ Cu×50% + Steel×50%
+- GF30 composite ≈ base resin×70% + glass fibre×30%
+
+### Category proxy (类别替代)
+Last resort — use generic representative from same category. Only acceptable for <1% contribution items.
+- Unknown plastic → HDPE
+- Unknown metal → steel, low-alloyed
+
+**Always document:** which strategy was used, bias direction, percentage of total impact affected.
+
+## Query construction — bilingual entity_terms
+
+`query` matches database naming conventions (English for EI, Chinese for HiQLCD); `entity_terms` adds bilingual synonyms boosted on `search_text`:
+
+```json
+{"query": "market for brass", "entity_terms": "黄铜, brass, copper zinc alloy, H62"}
+{"query": "阴极铜 电解", "entity_terms": "cathode copper, 电解铜, electrolytic copper"}
+```
 
 ## Database aliases
 

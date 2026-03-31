@@ -125,7 +125,7 @@
       "id": "bom",
       "name": "BOM",
       "description": "清洗和准备物料清单（BOM），为 LCA 数据匹配做准备。上传 Excel/CSV 物料表时自动触发",
-      "version": "3.0.0",
+      "version": "3.1.0",
       "author": "HiQ",
       "tags": [
         "lca",
