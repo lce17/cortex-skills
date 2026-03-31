@@ -24,17 +24,16 @@ description: 'Handles BOM-to-LCA workflows — cleaning material lists, matching
 
 ## Workflow
 
-Read the original Excel/CSV **once** with pandas, write `bom.json`, then never touch the original again.
+Read the original Excel/CSV **once** with pandas, write `bom.json`, then never touch the original again. Use `TodoWrite` to track progress — the user sees it in real time:
 
 ```
-Progress:
-- [ ] Step 0: Gather requirements (AskUserQuestion)
-- [ ] Step 1: Parse → bom.json
-- [ ] Step 2: Cleanup (if needed)
-- [ ] Step 3: progress.py init
-- [ ] Step 4: Match → merge → stats → retry
-- [ ] Step 5: progress.py qa (fix issues)
-- [ ] Step 6: export_results.py → output.xlsx
+Step 0: Gather requirements (AskUserQuestion)
+Step 1: Parse → bom.json
+Step 2: Cleanup (if needed)
+Step 3: progress.py init
+Step 4: Match → merge → stats → retry
+Step 5: progress.py qa (fix issues)
+Step 6: export → present_files → deliver
 ```
 
 ### Step 0: Gather requirements
@@ -60,6 +59,8 @@ Creates `progress.json` — survives context compression. **Read before every ba
 ### Step 4: Match (loop)
 
 Read [references/search-guide.md](references/search-guide.md) before your first search. Use subagents for parallel matching — one per batch of 5-8 materials. Each subagent writes a [batch JSON](#batch-json-format).
+
+After searching, call `lookup_lca_datasets` for matched datasets to get detail links — these go into `progress.json` and the final Excel hyperlinks.
 
 ```
 ┌→ search (subagents) → merge → stats
@@ -94,6 +95,8 @@ python ${CLAUDE_SKILL_DIR}/scripts/progress.py qa progress.json
 python ${CLAUDE_SKILL_DIR}/scripts/export_results.py progress.json output.xlsx
 ```
 
+After export, use `present_files` to deliver the Excel so the user sees it in the chat interface.
+
 ---
 
 ## Gotchas
@@ -114,23 +117,24 @@ python ${CLAUDE_SKILL_DIR}/scripts/export_results.py progress.json output.xlsx
 
 **Single database:**
 ```
+TodoWrite: 7 steps
 Excel → bom.json (15 materials, 1 duplicate, 1 generic)
 → AskUserQuestion: merge duplicate? clarify "plastic" → PA66-GF30
-→ progress.py init → 2 subagents → merge → stats: 12/15
+→ progress.py init → 2 subagents → lookup → merge → stats: 12/15
 → Retry 3 → AskUserQuestion: "paint" → powder/solvent? → 14/15
-→ qa → pass → export_results.py → output.xlsx
+→ qa → pass → export_results.py → present_files → done
 ```
 
 **Multi-database comparison:**
 ```
+TodoWrite: 7 steps
 Excel → bom.json (22 materials, no quantities)
 → AskUserQuestion: functional unit = per kg
 → progress.py init bom.json HiQLCD,Ecoinvent
-→ 3 subagents → merge → stats: HiQLCD 16/22, Ecoinvent 19/22
+→ 3 subagents → lookup → merge → stats: HiQLCD 16/22, Ecoinvent 19/22
 → Retry → merge → 21/22, 1 proxy
-→ qa → FAIL: unit inconsistency (2 items use m³ instead of kg)
-→ fix matches → qa → PASS
-→ export_results.py → output.xlsx
+→ qa → FAIL: unit inconsistency → fix → qa → PASS
+→ export_results.py → present_files → done
 ```
 
 ---
@@ -163,9 +167,12 @@ Each subagent writes this array:
 ```json
 [
   {"name": "Stainless steel", "database": "HiQLCD", "dataset_name": "不锈钢...",
-   "region": "CN", "gwp": 4.8, "system_model": "cut-off", "is_proxy": false}
+   "region": "CN", "gwp": 4.8, "system_model": "cut-off", "is_proxy": false,
+   "link": "https://..."}
 ]
 ```
+
+The `link` field comes from `lookup_lca_datasets` — call it after search to get detail URLs.
 
 ## Dependencies
 
