@@ -45,46 +45,50 @@ Read with pandas. Combine all descriptive columns into one search concept per ro
 For detailed query patterns: [references/search-guide.md](references/search-guide.md)
 For material-specific GWP ranges: [references/categories.md](references/categories.md)
 
-## Step 2: Search (one call per database)
+## Step 2: Search → Evaluate → Retry (the core loop)
 
 ```
+┌→ batch_search (one call per DB, all materials)
+│   ↓
+│  YOU evaluate each result:
+│   ├─ flow matches material concept + GWP plausible? → ✅ accept
+│   ├─ flow is wrong product (e.g., "silver paste" for "silver") → ❌ adjust query, retry
+│   ├─ no results at all → ❌ try synonyms/upstream/broader
+│   └─ database doesn't have this material → mark "database gap"
+│   ↓
+│  Retry failed ones with search_lca_datasets (adjusted per material)
+│   ↓
+└── repeat until retry yields zero new matches
+    → remaining: AskUserQuestion with proxy suggestions
+```
+
+**Call once per database:**
+```
 batch_search_lca_datasets(
-  queries='[{"name":"Stainless steel","query":"steel production chromium steel 18/8","entity_terms":"不锈钢,304"}]',
+  queries='[{"name":"Stainless steel","query":"steel production chromium steel 18/8","entity_terms":"不锈钢,304"}, ...]',
   sources="HiQLCD",
   system_model="cut_off"
 )
 ```
 
-Smart defaults: `system_model=cut_off`, auto-filters `gwp>0` and `unit=kg`. Returns pre-evaluated results:
+Tool returns candidates with `flow`, `gwp`, `loc`, `key`, `score`. **Don't trust score ranking — evaluate the `flow` field yourself:**
 
-- **matched** — flow name matches query, GWP present and plausible → auto-accept
-- **uncertain** — results exist but flow name doesn't match, or GWP suspicious → you decide
-- **not_found** — no results in this database
+- "steel, chromium steel 18/8" for stainless steel → ✅ correct product
+- "sodium silver thiosulfate" for silver → ❌ wrong product (a chemical, not silver metal)
+- "Zinc alloy ingot" for brass → ❌ zinc alloy ≠ brass (copper-zinc alloy)
+- "Stranded wire process" for cables → ⚠️ this is only the process, not the cable material itself
 
-For multi-DB comparison, call once per database.
+**How to evaluate a match:**
+1. Does `flow` describe the same material/product? (not just similar keywords)
+2. Is `gwp` in a plausible range for this material category?
+3. Is `loc` acceptable? (CN or GLO for Chinese manufacturing)
 
-## Step 3: Loop (uncertain + not_found)
-
-```
-┌→ Review uncertain: is the best candidate actually correct?
-│   ├─ Yes → accept (override status to matched)
-│   └─ No → diagnose and retry
-│
-├→ Retry not_found:
-│   ├─ Abbreviation too short? → use full chemical name
-│   ├─ Wrong concept? → rethink what the material IS
-│   ├─ Niche material? → search upstream raw material
-│   └─ Database gap? → mark as "not available in [DB]"
-│
-└── Stop when retry yields zero new matches
-    → remaining: ask user via AskUserQuestion with proxy suggestions
-```
-
-**Diagnosis examples from real BOM testing:**
-- "Silver" → got "sodium silver thiosulfate" → retry: "silver mine production metal"
-- "PBT+GF30" → HiQLCD has no PBT → closest proxy: PET resin (note substitution)
-- "Copper (黄铜)" → HiQLCD has no brass → note "database gap", Ecoinvent has it
-- "Cables" → too generic → ask user: power cable or data cable?
+**Common retry patterns (from real testing):**
+- "Silver" got silver compounds → retry: `"silver mine production metal refining"`
+- "PBT+GF30" got iron ore → HiQLCD has no PBT dataset → mark as database gap, note proxy
+- "Copper (黄铜)" got zinc alloy → HiQLCD has no brass → mark gap, Ecoinvent has it
+- "Cables" got ribbon cable → too generic → ask user: power cable or data cable?
+- "PET" got recycled PET (GWP=0.38) → should be virgin PET (~3.0) → retry with "virgin"
 
 ## Step 4: Finalize & Export
 
