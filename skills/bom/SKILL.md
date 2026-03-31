@@ -9,8 +9,8 @@ description: 'Match material lists to LCA databases and export comparison tables
 
 | Tool | When |
 |------|------|
-| `batch_search_lca_datasets` | Batch match — all materials, one call per DB |
-| `search_lca_datasets` | Retry — single material, adjusted query |
+| `batch_search_lca_datasets` | OpenSearch DSL proxy — you write the query, tool handles auth/permissions/index |
+| `search_lca_datasets` | Simple single-material search (pass query text, tool builds DSL) |
 | `lookup_lca_datasets` | After matching — get detail links for Excel |
 | `progress.py` | Track state across large BOMs |
 | `export_results.py` | Generate Excel (4 sheets) |
@@ -34,22 +34,24 @@ Read with pandas. **Classify before searching** — not everything needs a datab
 
 ### 2. Search
 
-One call per database. **Immediately write results to file** — context compresses, files don't.
+`batch_search_lca_datasets` is a DSL proxy — you write the OpenSearch query, it handles auth and index.
 
 ```
 batch_search_lca_datasets(
-  queries='[{"name":"...", "query":"...", "entity_terms":"..."}]',
-  sources="Ecoinvent:3.12.0",    ← include version
-  system_model="cut_off"
+  body='[{}, {"size":3, "query":{...}, "collapse":{"field":"dataset_uuid"}, "_source":[...]}, {}, {...}]',
+  mode="_msearch"
 )
 ↓
-Write result → batch_ecoinvent.json     ← BEFORE doing anything else
+Write result → batch_ecoinvent.json     ← IMMEDIATELY, before doing anything else
 ```
 
-Query tips:
-- Ecoinvent: try `"market for X"` first
-- HiQLCD: Chinese queries score higher (`"烧碱"` > `"sodium hydroxide"`)
-- entity_terms: add bilingual synonyms (`"NaOH, 烧碱, caustic soda"`)
+You have full control over the query DSL: field weights, filters, function_score, aggregations — whatever you need.
+
+**Index fields:** dataset_name.en_US, dataset_name.zh_CN, flow_name.en_US, search_text, dataset_key, dataset_uuid, source, version, source_version (e.g. "HiQLCD:1.4.0"), system_model, gwp100, unit_name.en_US, location_code
+
+**_msearch format:** JSON array of alternating `[header, body, header, body, ...]`. Headers can be empty `{}` (tool injects index). Bodies are standard OS query DSL.
+
+For simple single-material retries, `search_lca_datasets` is easier (pass query text, it builds DSL for you).
 
 ### 3. Evaluate
 
