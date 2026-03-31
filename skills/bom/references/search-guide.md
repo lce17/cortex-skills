@@ -6,11 +6,13 @@ LCA databases index by **process activity**, not product name. Searching is tran
 
 Each dataset has `name` (process activity) and `ref_product` (reference product). Judge matches by ref_product, not name.
 
-## Search tool
+## Search tools
 
-`search_datasets` accepts: `query` (English), `entity_terms` (bilingual synonyms), `location_codes` (region preference, not filter), `sources` (database filter), `size` (result count).
+**`batch_search_lca_datasets`** (preferred for BOM): one call, multiple materials, server-side parallel. Accepts JSON array of `{name, query, entity_terms}`. Returns compact summary to context + full results to `output_file`. Use this for initial matching rounds.
 
-`lookup_details` fills in links and descriptions for display.
+**`search_lca_datasets`**: single-material search. Use for retries and edge cases where you need to adjust parameters per material.
+
+**`lookup_lca_datasets`**: batch fetch detail links by dataset key. Call after search to get URLs for the final Excel.
 
 ## Query construction
 

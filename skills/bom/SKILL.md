@@ -58,12 +58,26 @@ Creates `progress.json` — survives context compression. **Read before every ba
 
 ### Step 4: Match (loop)
 
-Read [references/search-guide.md](references/search-guide.md) before your first search. Use subagents for parallel matching — one per batch of 5-8 materials. Each subagent writes a [batch JSON](#batch-json-format).
+Read [references/search-guide.md](references/search-guide.md) before your first search.
 
-After searching, call `lookup_lca_datasets` for matched datasets to get detail links — these go into `progress.json` and the final Excel hyperlinks.
+**Use `batch_search_lca_datasets` for efficient matching.** One call searches all materials in parallel server-side, returns a summary to context and full results to a file:
+
+```bash
+# AI calls MCP tool with queries JSON array + output_file path
+batch_search_lca_datasets(
+  queries='[{"name":"Stainless steel","query":"steel production chromium","entity_terms":"不锈钢,304"},...]',
+  sources="HiQLCD",
+  location_codes="CN*",
+  output_file="batch-hiqlcd.json"
+)
+```
+
+The tool returns a compact summary (top match + GWP per material) in context. Full results are in the output file — read it only for materials that need closer inspection.
+
+After searching, call `lookup_lca_datasets` for matched keys to get detail links. Then merge into progress:
 
 ```
-┌→ search (subagents) → merge → stats
+┌→ batch_search → lookup → merge → stats
 │   ↓
 │  unmatched? → retry with synonyms/upstream/proxy
 │   ↓
@@ -73,9 +87,11 @@ After searching, call `lookup_lca_datasets` for matched datasets to get detail l
 ```
 
 ```bash
-python ${CLAUDE_SKILL_DIR}/scripts/progress.py merge progress.json batch-1.json batch-2.json
+python ${CLAUDE_SKILL_DIR}/scripts/progress.py merge progress.json batch-hiqlcd.json batch-ecoinvent.json
 python ${CLAUDE_SKILL_DIR}/scripts/progress.py stats progress.json
 ```
+
+For multi-database comparison, call `batch_search` once per database (different `sources` parameter). Subagents are still useful for very large BOMs (50+ materials) where even batch search benefits from parallel calls.
 
 ### Step 5: QA (loop) → Step 6: Export
 

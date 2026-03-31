@@ -117,11 +117,19 @@ def update(progress_path, material_name, database, match_data):
 # ── merge ─────────────────────────────────────────────────────────────────────
 
 def merge(progress_path, batch_paths):
-    """Merge subagent batch results into progress.json.
+    """Merge batch results into progress.json.
 
-    Each batch file is a JSON array of:
+    Supports two formats:
+
+    Format A — subagent output (flat array):
     [{"name": "...", "database": "...", "dataset_name": "...", "region": "...",
       "gwp": 1.23, "system_model": "cut-off", "is_proxy": false}]
+
+    Format B — batch_search_lca_datasets output (candidates array):
+    [{"name": "...", "status": "found", "candidates": [{"name": "...", "key": "...",
+      "loc": "CN", "gwp": 1.23, ...}]}]
+    For Format B, the database is inferred from the source field in candidates,
+    or from the filename (e.g., batch-hiqlcd.json → HiQLCD).
     """
     with open(progress_path) as f:
         p = json.load(f)
@@ -130,21 +138,58 @@ def merge(progress_path, batch_paths):
     merged = 0
     not_found = []
 
+    def _db_from_filename(path):
+        """Infer database name from batch filename like 'batch-hiqlcd.json'."""
+        import os
+        base = os.path.splitext(os.path.basename(path))[0].lower()
+        aliases = {"hiqlcd": "HiQLCD", "ecoinvent": "Ecoinvent", "carbonminds": "CarbonMinds", "tiangong": "TianGong"}
+        for alias, db_name in aliases.items():
+            if alias in base:
+                return db_name
+        return None
+
     for bp in batch_paths:
         with open(bp) as f:
             batch = json.load(f)
 
+        inferred_db = _db_from_filename(bp)
+
         for entry in batch:
-            key = entry["name"].lower().strip()
-            db = entry["database"]
-            if key not in name_map:
-                not_found.append(entry["name"])
+            key = entry.get("name", "").lower().strip()
+            if not key or key not in name_map:
+                not_found.append(entry.get("name", "?"))
                 continue
 
             mat = name_map[key]
-            mat["matches"][db] = {
-                k: v for k, v in entry.items() if k not in ("name", "database")
-            }
+
+            # Format B: batch_search output with candidates
+            if "candidates" in entry:
+                candidates = entry.get("candidates", [])
+                if not candidates:
+                    continue
+                top = candidates[0]
+                db = top.get("src") or inferred_db
+                if not db:
+                    continue
+                mat["matches"][db] = {
+                    "dataset_name": top.get("name", ""),
+                    "key": top.get("key", ""),
+                    "region": top.get("loc", ""),
+                    "gwp": top.get("gwp"),
+                    "system_model": top.get("model", ""),
+                    "unit": top.get("unit", ""),
+                    "is_proxy": False,
+                }
+                merged += 1
+            # Format A: flat subagent output
+            elif "database" in entry:
+                db = entry["database"]
+                mat["matches"][db] = {
+                    k: v for k, v in entry.items() if k not in ("name", "database")
+                }
+                merged += 1
+            else:
+                continue
 
             # Recalculate status
             all_dbs_filled = all(
