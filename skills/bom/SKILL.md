@@ -7,15 +7,20 @@ description: 'Handles BOM-to-LCA workflows — cleaning material lists, matching
 
 ## Quick Reference
 
-| Task | How |
-|------|-----|
+| Scenario | Path |
+|----------|------|
+| Clean BOM only | Step 0 → 1 → 2 (no matching) |
+| Full pipeline (clean + match + export) | Step 0 → 6 |
+| BOM already clean, just match | Step 3 → 6 |
+| Resume interrupted session | Read `progress.json` → Step 4 |
+
+| Script | Command |
+|--------|---------|
 | Initialize progress | `python ${CLAUDE_SKILL_DIR}/scripts/progress.py init bom.json <db1,db2>` |
 | Check progress | `python ${CLAUDE_SKILL_DIR}/scripts/progress.py stats progress.json` |
 | Merge batch results | `python ${CLAUDE_SKILL_DIR}/scripts/progress.py merge progress.json batch-*.json` |
 | QA before delivery | `python ${CLAUDE_SKILL_DIR}/scripts/progress.py qa progress.json` |
 | Export results | `python ${CLAUDE_SKILL_DIR}/scripts/export_results.py progress.json output.xlsx` |
-| Search strategy | Read [references/search-guide.md](references/search-guide.md) |
-| Material categories | Read [references/categories.md](references/categories.md) |
 
 ## Workflow
 
