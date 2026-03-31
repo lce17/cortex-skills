@@ -9,8 +9,8 @@ description: 'Match material lists to LCA databases and export comparison tables
 
 | Tool | When |
 |------|------|
-| `batch_search_lca_datasets` | OpenSearch DSL proxy — you write the query, tool handles auth/permissions/index |
-| `search_lca_datasets` | Simple single-material search (pass query text, tool builds DSL) |
+| `batch_search_lca_datasets` | Batch match — pass name/query/entity_terms, tool builds DSL server-side |
+| `search_lca_datasets` | Single-material search or retry |
 | `lookup_lca_datasets` | After matching — get detail links for Excel |
 | `progress.py` | Track state across large BOMs |
 | `export_results.py` | Generate Excel (4 sheets) |
@@ -34,24 +34,19 @@ Read with pandas. **Classify before searching** — not everything needs a datab
 
 ### 2. Search
 
-`batch_search_lca_datasets` is a DSL proxy — you write the OpenSearch query, it handles auth and index.
+One call per database. Tool builds the OpenSearch DSL server-side — you only pass lightweight params.
 
 ```
 batch_search_lca_datasets(
-  body='[{}, {"size":3, "query":{...}, "collapse":{"field":"dataset_uuid"}, "_source":[...]}, {}, {...}]',
-  mode="_msearch"
+  queries='[{"name":"Stainless steel", "query":"stainless steel 304 不锈钢", "entity_terms":"304, 不锈钢"}, ...]',
+  sources="HiQLCD:1.4.0",
+  system_model="cut_off"
 )
 ↓
-Write result → batch_ecoinvent.json     ← IMMEDIATELY, before doing anything else
+Write result → batch_hiqlcd.json     ← IMMEDIATELY, before doing anything else
 ```
 
-You have full control over the query DSL: field weights, filters, function_score, aggregations — whatever you need.
-
-**Index fields:** dataset_name.en_US, dataset_name.zh_CN, flow_name.en_US, search_text, dataset_key, dataset_uuid, source, version, source_version (e.g. "HiQLCD:1.4.0"), system_model, gwp100, unit_name.en_US, location_code
-
-**_msearch format:** JSON array of alternating `[header, body, header, body, ...]`. Headers can be empty `{}` (tool injects index). Bodies are standard OS query DSL.
-
-For simple single-material retries, `search_lca_datasets` is easier (pass query text, it builds DSL for you).
+For single-material retries, use `search_lca_datasets` (simpler, one material at a time).
 
 ### 3. Evaluate
 
@@ -85,6 +80,27 @@ Then `present_files` to deliver. Use `TodoWrite` throughout so the user sees pro
 - **system_model = cut_off, no exceptions.** If a dataset is EN_15804 or APOS, find a cut_off alternative or mark as gap.
 - **Always save batch_search results to file before evaluating.**
 - **Check `flow` field, not score.** BM25 score ≠ semantic correctness.
+
+## Database quirks (from real testing — you won't know these without running)
+
+These are NOT domain knowledge — they're database-specific traps discovered through empirical testing on real BOM data.
+
+**HiQLCD:**
+- "stainless steel production" → returns **pressure gauges**, not raw material. Use "钢坯 304" or "steel billet 304".
+- "copper production" → returns **scrap recycling** (GWP 0.34). Use "阴极铜" for primary copper (GWP 6.26).
+- "铝锭 原生" (Chinese) → returns **recycled aluminium** (GWP 2.47). Use English "Aluminum unwrought primary" (GWP 13.54). Not all HiQLCD materials work better in Chinese.
+- GF plastics: PA6, PA66, PBT, PC all return the **same generic** "玻璃纤维增强塑料,注塑成型,聚酰胺" — cannot differentiate.
+- Confirmed gaps: brass, bronze, cupronickel, silver metal, zamak, PBT, PC, UP.
+- Some datasets are **EN_15804** model (e.g., cables). Verify system_model in results.
+- Capacitors: "电容" returns **铝电解电容器** (16.59). If BOM says "Film Capacitor", search "薄膜电容器" (6.18).
+
+**Ecoinvent:**
+- "silver production" → returns **silver paste/compounds**. Use "market for silver" (flow=silver, GWP 474.94).
+- "market for aluminium" → returns **cast alloy** (GWP 22). Use "aluminium production primary ingot" (GWP 7.53).
+- PET: CH location GWP=0.38 is **recycled**. Specify "bottle grade" for virgin PET (GWP ~3.45).
+- PA66+GF30: "polyamide 66 glass fibre" returns **generic PA-GF** (8.91). Use "nylon 6-6 glass-filled" for PA66-specific (7.19). Ecoinvent uses "nylon 6-6" naming.
+- PBT: **doesn't exist** in either database. Proxy with PET (±15%).
+- PWB: unit is **per m²**, not per kg. Flag the mismatch.
 
 ## File Formats
 
