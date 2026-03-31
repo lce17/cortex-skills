@@ -57,25 +57,42 @@ python ${CLAUDE_SKILL_DIR}/scripts/progress.py init bom.json HiQLCD,Ecoinvent
 
 Creates `progress.json` — survives context compression. **Read before every batch, update after every batch.**
 
-### Step 4: Match
+### Step 4: Match (loop)
 
 Read [references/search-guide.md](references/search-guide.md) before your first search. Use subagents for parallel matching — one per batch of 5-8 materials. Each subagent writes a [batch JSON](#batch-json-format).
+
+```
+┌→ search (subagents) → merge → stats
+│   ↓
+│  unmatched? → retry with synonyms/upstream/proxy
+│   ↓
+└── repeat until retry yields zero new matches
+    ↓
+   remaining → AskUserQuestion with proxy suggestions
+```
 
 ```bash
 python ${CLAUDE_SKILL_DIR}/scripts/progress.py merge progress.json batch-1.json batch-2.json
 python ${CLAUDE_SKILL_DIR}/scripts/progress.py stats progress.json
 ```
 
-Retry unmatched: bilingual synonyms, upstream material, broader category, or proxy. Stop when a round yields zero new matches. Use `AskUserQuestion` for remaining items with proxy suggestions.
+### Step 5: QA (loop) → Step 6: Export
 
-### Step 5: QA → Step 6: Export
+```
+┌→ qa → issues found?
+│   ↓ yes
+│  fix (re-match, correct model, adjust unit) → qa again
+│   ↓
+└── repeat until all checks pass
+    ↓
+   export_results.py → output.xlsx
+```
 
 ```bash
 python ${CLAUDE_SKILL_DIR}/scripts/progress.py qa progress.json
+# fix issues, then qa again until pass
 python ${CLAUDE_SKILL_DIR}/scripts/export_results.py progress.json output.xlsx
 ```
-
-Fix any failing QA checks before exporting.
 
 ---
 
@@ -111,7 +128,9 @@ Excel → bom.json (22 materials, no quantities)
 → progress.py init bom.json HiQLCD,Ecoinvent
 → 3 subagents → merge → stats: HiQLCD 16/22, Ecoinvent 19/22
 → Retry → merge → 21/22, 1 proxy
-→ qa → fix unit inconsistency → export_results.py → output.xlsx
+→ qa → FAIL: unit inconsistency (2 items use m³ instead of kg)
+→ fix matches → qa → PASS
+→ export_results.py → output.xlsx
 ```
 
 ---
