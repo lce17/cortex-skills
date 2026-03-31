@@ -9,8 +9,11 @@ description: 'Handles BOM-to-LCA workflows — cleaning material lists, matching
 
 | Task | How |
 |------|-----|
+| Validate bom.json | `python ${CLAUDE_SKILL_DIR}/scripts/progress.py validate-bom bom.json` |
 | Initialize progress | `python ${CLAUDE_SKILL_DIR}/scripts/progress.py init bom.json <db1,db2>` |
 | Check progress | `python ${CLAUDE_SKILL_DIR}/scripts/progress.py stats progress.json` |
+| Merge batch results | `python ${CLAUDE_SKILL_DIR}/scripts/progress.py merge progress.json batch-*.json` |
+| QA before delivery | `python ${CLAUDE_SKILL_DIR}/scripts/progress.py qa progress.json` |
 | Export results | `python ${CLAUDE_SKILL_DIR}/scripts/export_results.py progress.json output.xlsx` |
 | Search strategy | Read [references/search-guide.md](references/search-guide.md) |
 | Material categories | Read [references/categories.md](references/categories.md) |
@@ -59,12 +62,12 @@ Copy this checklist and track progress:
 ```
 Progress:
 - [ ] Step 0: Gather requirements (AskUserQuestion)
-- [ ] Step 1: Parse → bom.json
+- [ ] Step 1: Parse → bom.json → validate-bom
 - [ ] Step 2: Cleanup (if needed)
 - [ ] Step 3: progress.py init
-- [ ] Step 4: Match (batches + retries)
-- [ ] Step 5: export_results.py → output.xlsx
-- [ ] Step 6: QA before delivery
+- [ ] Step 4: Match → merge → stats → retry
+- [ ] Step 5: progress.py qa (fix issues)
+- [ ] Step 6: export_results.py → output.xlsx
 ```
 
 ### Step 0: Gather requirements
@@ -78,7 +81,13 @@ If the user already specified these, skip to Step 1.
 
 ### Step 1: Parse → bom.json
 
-Read the original file with pandas, write `bom.json` in the format above. Present summary to user: material count, categories, issues. **This is the last time you read the original file.**
+Read the original file with pandas, write `bom.json` in the format above. Validate it:
+
+```bash
+python ${CLAUDE_SKILL_DIR}/scripts/progress.py validate-bom bom.json
+```
+
+Present summary to user: material count, categories, issues. **This is the last time you read the original file.**
 
 ### Step 2: Cleanup
 
@@ -105,9 +114,10 @@ Read [references/search-guide.md](references/search-guide.md) before your first 
 
 **Use subagents for parallel matching.** Split into batches of 5-8, one subagent per batch. Each gets: material names, target databases, search guide content, output file path.
 
-After batches complete, merge into `progress.json`:
+After batches complete, merge and check stats:
 
 ```bash
+python ${CLAUDE_SKILL_DIR}/scripts/progress.py merge progress.json batch-1.json batch-2.json batch-3.json
 python ${CLAUDE_SKILL_DIR}/scripts/progress.py stats progress.json
 ```
 
@@ -121,12 +131,11 @@ python ${CLAUDE_SKILL_DIR}/scripts/export_results.py progress.json output.xlsx
 
 ### Step 6: QA
 
-**Assume there are problems.**
+```bash
+python ${CLAUDE_SKILL_DIR}/scripts/progress.py qa progress.json
+```
 
-1. Every material accounted for in `progress.json`?
-2. Outliers — one material dominates total footprint? Flag it
-3. System model consistent across all datasets?
-4. All GWP values in same unit?
+The script checks: coverage (all materials accounted for), GWP completeness, system model consistency, unit consistency, and outlier detection. Fix any issues before exporting.
 
 ---
 
