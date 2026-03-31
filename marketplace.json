@@ -3,21 +3,6 @@
   "updated_at": "2026-03-29T02:00:00Z",
   "skills": [
     {
-      "id": "lca-search",
-      "name": "LCA Search",
-      "description": "搜索 12 个 LCA 数据库，查找碳足迹、排放因子、环境影响数据集，返回 GWP 值和数据源",
-      "version": "1.0.0",
-      "author": "HiQ",
-      "tags": [
-        "lca",
-        "search",
-        "core"
-      ],
-      "path": "skills/lca-search",
-      "auto_install": true,
-      "required": true
-    },
-    {
       "id": "feedback",
       "name": "Feedback",
       "description": "提交 bug 报告和功能建议到 GitHub Issues，帮助改进 Cortex",
@@ -207,17 +192,18 @@
       "auto_install": true
     },
     {
-      "id": "lca-consultant",
-      "name": "LCA Consultant",
-      "description": "搜索前的专业引导：帮你判断材料的工艺路线、地区、系统模型，给出按钮选项，确认后再搜索",
-      "version": "1.1.0",
+      "id": "lca-datasets",
+      "name": "LCA Datasets",
+      "description": "LCA 数据集的主技能：引导澄清、搜索数据库、展示结果表格。搜材料碳足迹、排放因子、GWP 时自动触发",
+      "version": "2.0.0",
+      "required": true,
       "author": "HiQ",
       "tags": [
         "lca",
-        "consultant",
-        "guidance"
+        "datasets",
+        "search"
       ],
-      "path": "skills/lca-consultant",
+      "path": "skills/lca-datasets",
       "auto_install": true
     }
   ]
