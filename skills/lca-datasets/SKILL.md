@@ -1,6 +1,6 @@
 ---
 name: lca-datasets
-description: 'LCA datasets: search, clarify, and present emission factors, carbon footprint data, and environmental impact datasets. Use this skill whenever the user mentions materials, products, GWP, carbon footprint, emission factors, LCA data, or asks to find/compare datasets — even if they do not explicitly say "search" or "dataset".'
+description: 'Searches, clarifies, and presents LCA emission factors and carbon footprint datasets. Use when the user mentions materials, products, GWP, carbon footprint, emission factors, or asks to find/compare datasets — even without explicit mention of "search" or "dataset".'
 ---
 
 # LCA 数据集

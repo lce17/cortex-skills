@@ -122,17 +122,17 @@
       "required": true
     },
     {
-      "id": "bom-analysis",
-      "name": "BOM Analysis",
-      "description": "分析 BOM 物料清单：去重、分类、缺失检测、单位统一、LCA 匹配准备度评估",
-      "version": "1.0.0",
+      "id": "bom",
+      "name": "BOM",
+      "description": "清洗和准备物料清单（BOM），为 LCA 数据匹配做准备。上传 Excel/CSV 物料表时自动触发",
+      "version": "2.0.0",
       "author": "HiQ",
       "tags": [
         "lca",
         "bom",
-        "analysis"
+        "preparation"
       ],
-      "path": "skills/bom-analysis",
+      "path": "skills/bom",
       "auto_install": true
     },
     {

@@ -1,6 +1,6 @@
 ---
 name: lca-format-validator
-description: 'Parses, validates, and converts LCA data packages — ILCD XML, openLCA JSON-LD, and TIDAS JSON. Use this skill whenever the user uploads a .zip file containing LCA datasets, asks to check or validate a data package, convert between ILCD and JSON-LD formats, or inspect what processes and flows are inside a package.'
+description: 'Parses, validates, and converts LCA data packages — ILCD XML, openLCA JSON-LD, and TIDAS JSON. Use when the user uploads a .zip containing LCA datasets, asks to check or validate a data package, convert between ILCD and JSON-LD, or inspect package contents.'
 ---
 
 # LCA Format Validator
