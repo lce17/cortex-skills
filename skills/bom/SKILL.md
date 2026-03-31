@@ -9,13 +9,20 @@ A BOM from procurement or engineering lists what goes into a product. An LCI (Li
 
 Procurement says "Q235 carbon steel plate, 500kg". LCA needs "steel production, converter, unalloyed, CN" with the right functional unit. This translation — from commercial names to LCA database process names — is the core challenge.
 
-## Functional Unit
+## Workflow
 
-Before touching the BOM, clarify what it represents. "500g of steel" is meaningless without knowing: is this per 1 product? Per 1000 units? Per year of service? The functional unit ties the entire inventory to a reference — all quantities, all results flow from it.
+Every BOM task follows this sequence: **Understand → Ask → Cleanup → Match → Deliver**. Don't skip ahead — a 22-material BOM that jumps straight to searching wastes API calls on ambiguous names that could have been resolved in cleanup.
 
-If the user hasn't stated a functional unit, ask early. Common options: "per 1 unit of product", "per kg of product", "per year of use". Everything downstream (matching, calculation, comparison) depends on getting this right.
+### Step 0: Gather requirements before any work
 
-## Part 1: Cleanup
+Before reading the file, collect what you need via `AskUserQuestion`. Batch these into one question:
+- **Functional unit** — "per 1 product", "per kg of product", "per year"? This ties the entire inventory together.
+- **System boundary** — Cradle-to-gate only, or include manufacturing energy, transport?
+- **Database preference** — Which database(s)? System model (default: cut-off)?
+
+If the user already provided some of these in their message, only ask about what's missing. Once answered, proceed — don't ask again mid-process.
+
+## Step 1: Cleanup
 
 Not every BOM needs the full treatment. Adapt to what the user needs.
 
@@ -25,9 +32,9 @@ Read the file and report a summary: row count, columns, language mix, unit types
 
 ### Find and fix problems
 
-**Name deduplication** — The same material appears under different names, languages, and orderings (e.g., "SS304", "304 Stainless Steel", "不锈钢304"). Normalize names, group potential duplicates, present for user confirmation. Merging automatically is risky because what looks like a duplicate might actually be two distinct components — the user knows their product structure, you don't.
+**Name deduplication** — The same material appears under different names, languages, and orderings (e.g., "SS304", "304 Stainless Steel", "不锈钢304"). Normalize names, group potential duplicates, use `AskUserQuestion` to present for user confirmation. Merging automatically is risky because what looks like a duplicate might actually be two distinct components — the user knows their product structure, you don't.
 
-**Material specificity** — Generic names like "steel" or "plastic" can't match to LCA datasets because the footprint varies too much by type. When you encounter them, ask the user to clarify — but batch all such questions into one ask, explain why it matters (e.g., "carbon steel vs stainless steel differs 3-5x in footprint"), and offer the most common options.
+**Material specificity** — Generic names like "steel" or "plastic" can't match to LCA datasets because the footprint varies too much by type. When you encounter them, use `AskUserQuestion` to clarify — but batch all such questions into one ask, explain why it matters (e.g., "carbon steel vs stainless steel differs 3-5x in footprint"), and offer the most common options.
 
 **Unit standardization** — Convert to LCA base units: materials in kg, energy in kWh/MJ, transport in tkm. BOMs with "pcs", "m", "m²" need unit weight or density from the user. See [references/categories.md](references/categories.md) for conversion factors.
 
@@ -51,11 +58,13 @@ Rate the BOM so the user sees at a glance what's left:
 
 Generate a cleaned BOM file (Excel/CSV) with duplicates merged, units standardized, categories assigned, and issues flagged with comments.
 
----
+### Cleanup → Match handoff
 
-## Part 2: Batch Matching
+After cleanup, present the readiness assessment and use `AskUserQuestion` to confirm: "BOM is clean — ready to start matching to [database(s)]?" This checkpoint prevents wasted effort if the user wants to fix something first. If the user's original request already includes matching (e.g., "find datasets for this BOM"), you can combine this with the batch plan confirmation in Step 2.
 
-Once the BOM is clean, the next step is matching each material to an LCA dataset. This section applies when the user asks to find datasets, match to a database, or calculate the carbon footprint.
+## Step 2: Batch Matching
+
+**Searching is handled by the `lca-datasets` skill.** Load that skill and follow its workflow for each search — it knows how to build queries, choose regions, judge process routes, and present results. This skill (bom) handles the orchestration: what to search, in what order, how to batch, and when to ask the user. Don't call `search_datasets` directly without applying lca-datasets' search strategy.
 
 ### Mindset
 
@@ -95,9 +104,9 @@ All materials in the same BOM should use a consistent **system model** (typicall
 
 **When to stop retrying:** Stop when a retry round produces zero new matches. If you matched 3 more in round 2, try round 3. If round 3 finds nothing new, stop and present what's left to the user with proxy suggestions.
 
-**When to ask the user:**
-- Before starting (confirm the plan)
-- When ambiguous materials can't be resolved on your own (batch all questions together)
+**When to ask the user (always via `AskUserQuestion` tool — never ask by just printing a question):**
+- Before starting (confirm the plan) — **blocking: wait for answer**
+- When ambiguous materials can't be resolved on your own (batch all questions together) — **blocking**
 - When unmatched items need proxy decisions (present with suggestions)
 - When final output is ready
 
