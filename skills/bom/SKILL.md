@@ -111,17 +111,18 @@ Use `TodoWrite` throughout so the user sees progress.
 
 ## Gotchas
 
+- **system_model = cut_off, no exceptions.** Never mix models. Never accept APOS/consequential as fallback. If a material only exists in another model, mark it as database gap.
 - **"Stainless steel" → default to 304** (18/8 chromium-nickel). Note the assumption.
 - **Chinese steel → default BF-BOF** (~90% of production). Not EAF unless specified.
 - **"Copper" in electronics ≠ cathode copper.** Search the component, not the raw material.
 - **PA6+GF30 ≠ PA6.** Always combine resin + reinforcement into one query.
 - **PA6 vs PA66** — Ecoinvent doesn't distinguish them for glass-filled. Note in output.
-- **PBT+GF30, PC+GF30** — most databases don't have these. Use PA+GF30 or unfilled resin as proxy.
+- **PBT+GF30, PC+GF30** — most databases don't have these. Proxy: use PA+GF30 (closest engineering plastic), or unfilled resin + note "GF30 adds ~10-20% to GWP".
+- **Alloy proxies** — when database has no alloy dataset, weight-average the components: Brass ≈ Cu×65% + Zn×35%, Bronze ≈ Cu×88% + Sn×12%, Cupronickel ≈ Cu×75% + Ni×25%. Tested: brass estimate 5.75 vs Ecoinvent actual 5.67 (1.4% error).
+- **Silver** — both databases often return silver compounds (silver paste, silver thiosulfate) instead of silver metal. Be very careful checking the `flow` field.
 - **PWB in Ecoinvent is per m²**, not per kg. Flag the unit mismatch.
 - **Zamak** — search "zinc alloy ingot" or "zamak", not "zinc die casting" (that's the process, not the material).
-- **"Bimetal strip"** — no direct dataset. Proxy with copper-nickel alloy.
-- **Silver** — search "silver production" not just "silver" (gets silver compounds).
-- **GWP varies 2-3x by system model.** Don't mix cut_off and consequential in one comparison.
+- **"Bimetal strip"** — no direct dataset. Proxy with copper-nickel alloy weighted average.
 - **location_codes is preference, not filter.** Don't search CN and GLO separately.
 
 ---
