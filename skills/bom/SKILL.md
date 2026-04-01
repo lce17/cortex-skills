@@ -169,7 +169,7 @@ with open("work/batch_NN_matches.json", "w") as f:
 print(f"batch NN: {len([m for m in matches if m.get('dataset_key')])} matched, {len([m for m in matches if not m.get('dataset_key')])} gaps")
 ```
 
-Workers do NOT call lookup. GWP is looked up in Phase 3 via `mcp__local-data__lookup_datasets` (writes to file, not conversation).
+Workers do NOT call lookup during matching. GWP is looked up in Phase 3 in one batch.
 
 ---
 
@@ -366,7 +366,10 @@ Workers can call this inline for their own gaps. Log the call to `work/log.jsonl
 - **After 3 retries: if match rate ≥ 80%, accept automatically. If match rate < 80%, ask the user via AskUserQuestion to continue or stop.**
 - **If user chooses stop: halt pipeline, preserve all work files, present partial results.**
 - **One bash block per worker.** All items in a batch in one grep block.
-- **Workers do NOT call lookup.** GWP is batched in Phase 3 via `mcp__local-data__lookup_datasets` (writes to file, not conversation).
+- **Two lookup tools available:**
+  - `mcp__cortex__lookup_lca_datasets` — results return into conversation. Good for quick checks (a few keys). Costs ~100 tokens per dataset.
+  - `mcp__local-data__lookup_datasets` — results write to a local file, only a summary enters conversation (~20 tokens total). Use for batch lookups (tens to hundreds of keys).
+  - Workers do not call either during matching. GWP is batched in Phase 3.
 - **system_model = cut_off.** Reject EN_15804 and APOS.
 - **Matching stage → progress.json. Rendering stage → Excel. Never mix.**
 - **Log every phase boundary and QA decision to work/log.jsonl.**
