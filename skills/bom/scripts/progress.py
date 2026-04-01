@@ -3,6 +3,7 @@
 
 Commands:
     init          <bom.json> <db1,db2> [output.json]           — Create progress.json
+    fill          <progress.json> <matches.json>               — Fill from grep+lookup results
     stats         <progress.json>                              — Print match statistics
     update        <progress.json> <material> <db> <json_data>  — Update a single match
     merge         <progress.json> <batch1.json> [batch2.json]  — Merge batch results
@@ -212,6 +213,85 @@ def merge(progress_path, batch_paths):
     return result
 
 
+# ── fill ─────────────────────────────────────────────────────────────────────
+
+def fill(progress_path, matches_path):
+    """Fill progress.json from a matches JSON file (grep + lookup combined).
+
+    matches.json format — flat array, one entry per material×database:
+    [
+      {"name": "Sodium hydroxide", "database": "HiQLCD",
+       "dataset_name": "...", "region": "CN", "gwp": 1.02,
+       "system_model": "cut_off", "link": "...", "dataset_key": "..."},
+      {"name": "Sodium hydroxide", "database": "Ecoinvent",
+       "dataset_name": "...", "region": "RER", "gwp": 1.54, ...},
+      ...
+    ]
+
+    Optional fields: is_proxy (bool), notes (str), gwp_display (str)
+    """
+    with open(progress_path) as f:
+        p = json.load(f)
+    with open(matches_path) as f:
+        matches = json.load(f)
+
+    name_map = {m["name"].lower().strip(): m for m in p["materials"]}
+    filled = 0
+    not_found = []
+
+    for entry in matches:
+        key = entry.get("name", "").lower().strip()
+        db = entry.get("database", "")
+        if not key or not db:
+            continue
+        if key not in name_map:
+            not_found.append(entry.get("name", "?"))
+            continue
+
+        mat = name_map[key]
+        mat["matches"][db] = {
+            k: v for k, v in entry.items()
+            if k not in ("name", "database")
+        }
+
+        if entry.get("notes"):
+            existing = mat.get("notes", "")
+            mat["notes"] = f"{existing}; {entry['notes']}" if existing else entry["notes"]
+
+        # Recalculate status
+        has_any = any(
+            bool(mat["matches"].get(d, {}).get("dataset_name"))
+            for d in p["databases"]
+        )
+        all_filled = all(
+            bool(mat["matches"].get(d, {}).get("dataset_name"))
+            for d in p["databases"]
+        )
+        if all_filled:
+            has_proxy = any(mat["matches"].get(d, {}).get("is_proxy", False) for d in p["databases"])
+            mat["status"] = "proxy" if has_proxy else "matched"
+        elif has_any:
+            mat["status"] = "proxy"  # partial match
+
+        filled += 1
+
+    # Mark remaining pending as unmatched if they have no matches at all
+    for mat in p["materials"]:
+        if mat["status"] == "pending":
+            has_any = any(bool(mat["matches"].get(d, {}).get("dataset_name")) for d in p["databases"])
+            if not has_any:
+                mat["status"] = "unmatched"
+
+    p["updated"] = datetime.now().isoformat()
+    with open(progress_path, "w") as f:
+        json.dump(p, f, ensure_ascii=False, indent=2)
+
+    result = {"status": "filled", "entries": filled, "total_materials": len(p["materials"])}
+    if not_found:
+        result["not_found"] = not_found
+    return result
+
+
 # ── validate-bom ──────────────────────────────────────────────────────────────
 
 VALID_CATEGORIES = {"ferrous", "non_ferrous", "plastics", "electronics", "chemicals", "other"}
@@ -409,6 +489,9 @@ if __name__ == "__main__":
     elif cmd == "merge":
         batch_files = sys.argv[3:]
         print(json.dumps(merge(sys.argv[2], batch_files), indent=2))
+
+    elif cmd == "fill":
+        print(json.dumps(fill(sys.argv[2], sys.argv[3]), indent=2))
 
     elif cmd == "validate-bom":
         print(json.dumps(validate_bom(sys.argv[2]), indent=2))

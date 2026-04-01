@@ -5,128 +5,131 @@ description: 'Match material lists to LCA databases and export comparison tables
 
 # BOM / Inventory → LCA Matching
 
-## Tools
-
-| Tool | When |
-|------|------|
-| `lookup_lca_datasets` | Get GWP + detail links for dataset_keys found via grep |
-| `search_lca_datasets` | ONLY when catalog grep finds zero results for a material |
-| `progress.py` | Build progress.json from matched data |
-| `export_results.py` | Generate Excel — **always use this, never write your own** |
-
-## Workflow
+## Pipeline
 
 ```
-Read → Triage → Grep catalog → Lookup GWP → Build progress.json → export_results.py → present_files
+grep catalog → lookup GWP → progress.json → Excel → present_files
+↑____________matching stage____________↑   ↑___rendering stage___↑
+ no MCP except lookup                       progress.json is sole input
+ only code: fill matches (~30 lines)        free to customize format
 ```
 
-**Prefer `export_results.py` for Excel.** It handles 4 sheets, formatting, colors. If the user needs a custom format, write a short script that calls the existing functions or does incremental modifications — don't rewrite 300 lines of openpyxl from scratch.
+Triage first — energy, transport, services, capital goods (CNY), activity data (headcount, area) skip the catalog entirely; use standard emission factors.
 
-### 1. Read & Triage
-
-Read with pandas. **Not everything needs database search:**
-
-| Grep catalog for these | Skip these (standard factors) |
-|---|---|
-| Raw materials, chemicals, fillers, packaging | Energy (coal, gas, electricity) |
-| Waste treatment processes | Transport (tkm) |
-| | Services, capital goods (CNY) |
-| | Activity data (headcount, area) |
-
-### 2. Grep local catalog
-
-Download once, grep locally. **No MCP needed for matching.**
+## Step 1 — Grep catalog
 
 ```bash
-curl -s https://lab.hiq.earth/deck/catalogs/HiQLCD_1.4.0_cut_off.tsv > /tmp/hiqlcd.tsv
+curl -s https://lab.hiq.earth/deck/catalogs/HiQLCD_1.4.0_cut_off.tsv   > /tmp/hiqlcd.tsv
 curl -s https://lab.hiq.earth/deck/catalogs/Ecoinvent_3.12.0_cut_off.tsv > /tmp/ecoinvent.tsv
 
-# Grep — try English name, Chinese name, chemical formula, abbreviation
-grep -i "sodium hydroxide\|氢氧化钠\|NaOH" /tmp/hiqlcd.tsv /tmp/ecoinvent.tsv
+# One bash block, all materials at once
+echo "=== Steel ===" && grep -i "steel billet\|钢坯" /tmp/hiqlcd.tsv /tmp/ecoinvent.tsv
+echo "=== NaOH ===" && grep -i "sodium hydroxide\|氢氧化钠\|NaOH" /tmp/hiqlcd.tsv /tmp/ecoinvent.tsv
+# ...all remaining materials in the same block
 ```
 
 Catalog columns: `source | dataset_name_en | dataset_name_zh | flow_en | flow_zh | unit | location | dataset_key | dataset_uuid`
 
-Catalog is deduplicated by dataset_uuid, CN data preferred. To explore regional variants, use dataset_uuid via MCP:
+Deduplicated by `dataset_uuid`, CN preferred. For regional variants grep found but you need another region:
 ```
 search_lca_datasets(query="", dataset_uuid="<uuid>", enable_deduplication=false)
 ```
 
-### 3. Lookup GWP
+## Step 2 — Lookup GWP
 
-Collect all matched `dataset_key` values, then ONE lookup call:
-
+Collect all matched `dataset_key` values, ONE call:
 ```
 lookup_lca_datasets(dataset_keys="key1,key2,key3,...")
 ```
 
-Returns GWP, detail links, metadata. **This is the only MCP call needed for most BOMs.**
+**This is the only MCP call needed for most BOMs.**
 
-### 4. Build progress.json → Export
+## Step 3 — Build progress.json
 
-Write progress.json (see format below), then:
+```bash
+# 1. Init scaffold
+python ${CLAUDE_SKILL_DIR}/scripts/progress.py init bom.json HiQLCD,Ecoinvent progress.json
+
+# 2. Write matches.json from grep + lookup results (flat array):
+#    [{"name":"NaOH", "database":"HiQLCD", "dataset_name":"...", "region":"CN", "gwp":1.02, "system_model":"cut_off", "link":"..."}, ...]
+# (write this file with a short python/bash script)
+
+# 3. Fill progress.json from matches
+python ${CLAUDE_SKILL_DIR}/scripts/progress.py fill progress.json matches.json
+
+# 4. QA
+python ${CLAUDE_SKILL_DIR}/scripts/progress.py qa progress.json
+```
+
+## Step 4 — Excel
 
 ```bash
 python ${CLAUDE_SKILL_DIR}/scripts/export_results.py progress.json output.xlsx
 ```
 
-Then `present_files` to deliver. Use `TodoWrite` throughout.
+`export_results.py` produces 4 sheets (Summary, Results, Gaps, Methodology). If the user needs a different format, write a custom renderer that reads `progress.json` — no MCP calls, no matching logic in this stage.
 
-### 5. Only if grep misses
+Then `present_files`. Use `TodoWrite` throughout.
 
-If a material has zero grep results in both catalogs, THEN use MCP search:
+## Step 5 — Fallback if grep misses
 
+Only if zero grep results in both catalogs:
 ```
-search_lca_datasets(query="...", sources="Ecoinvent:3.12.0", entity_terms="...")
+search_lca_datasets(
+  query="...", entity_terms="...",
+  sources="HiQLCD:1.4.0|Ecoinvent:3.12.0",
+  system_model="cut_off"
+)
 ```
-
-This is the **fallback**, not the default path.
 
 ---
 
 ## Rules
 
-- **system_model = cut_off, no exceptions.**
-- **Grep catalog first, MCP search only as fallback.**
-- **Prefer export_results.py for Excel.** Custom scripts OK but keep them short — don't rewrite the full export from scratch.
-- **Check `flow` field, not score.** BM25 score ≠ semantic correctness.
+- **system_model = cut_off, always.** EN_15804 and APOS results must be rejected.
+- **Matching stage writes progress.json. Rendering stage writes Excel. Never mix.**
+- **One bash block for all greps.** Don't split into multiple rounds.
+- **Check `flow` field.** BM25 score ≠ semantic match.
 
-## Database quirks (from real testing)
+---
+
+## Database quirks (empirical — not inferrable from domain knowledge)
 
 **HiQLCD:**
-- "stainless steel production" → returns **pressure gauges**. Grep "钢坯 304" or "steel billet".
-- "copper production" → returns **scrap recycling** (GWP 0.34). Grep "阴极铜" (GWP 6.26).
-- "铝锭 原生" → returns **recycled aluminium**. Grep English "Aluminum unwrought primary" (GWP 13.54).
-- GF plastics: PA6/PA66/PBT/PC all return **same generic** entry — cannot differentiate.
-- Confirmed gaps: brass, bronze, cupronickel, silver metal, zamak, PBT, PC, UP.
-- Some datasets are **EN_15804** model. Verify system_model.
-- Capacitors: "电容" returns **铝电解电容器**. If BOM says "Film Capacitor", grep "薄膜电容器".
+- `"stainless steel production"` → returns pressure gauges. Use `"钢坯 304"` or `"steel billet"`.
+- `"copper production"` → returns scrap recycling (GWP 0.34). Use `"阴极铜"` for primary (GWP 6.26).
+- `"铝锭 原生"` (Chinese) → returns recycled aluminium. Use English `"Aluminum unwrought primary"` (GWP 13.54).
+- GF plastics: PA6 / PA66 / PBT / PC all resolve to the **same generic** glass-fibre entry — cannot differentiate.
+- `"电容"` → 铝电解电容器. For film capacitor grep `"薄膜电容器"`.
+- Some datasets are EN_15804 model — verify before using.
+- **Confirmed gaps** (zero results, both libraries): brass, bronze, cupronickel, silver metal (only photovoltaic paste exists), PBT, UP.
+- **Limited** (<3 entries): PC (`"polycarbonate"`), Zamak (use `"zinc alloy"`, ~16 entries).
 
 **Ecoinvent:**
-- "silver production" → returns **compounds**. Grep "market for silver" (flow=silver).
-- "market for aluminium" → returns **cast alloy** (GWP 22). Grep "aluminium production primary ingot".
-- PET CH GWP=0.38 is **recycled**. Grep "bottle grade" for virgin.
-- PA66+GF30: grep "nylon 6-6 glass-filled" (not "polyamide 66").
-- PBT: **doesn't exist**. Proxy with PET (±15%).
-- PWB: unit is **per m²**, not per kg.
+- `"silver production"` → compounds/paste. Use `"market for silver"` (flow = silver, GWP ~437).
+- `"market for aluminium"` → cast alloy (GWP 22). Use `"aluminium production primary ingot"` (GWP 7.5).
+- PET location=CH, GWP=0.38 → recycled. Use `"bottle grade"` for virgin (~3.5).
+- PA66+GF30: use `"nylon 6-6 glass-filled"`, not `"polyamide 66"`.
+- PBT: doesn't exist. Proxy with PET (±15%).
+- PWB: unit is **m²**, not kg — flag before matching.
 
-## File Formats
+---
 
-### progress.json (for export_results.py)
+## progress.json schema
+
 ```json
 {
   "file": "inventory.xlsx",
-  "total_materials": 50,
   "databases": ["HiQLCD", "Ecoinvent"],
   "system_model": "cut_off",
   "materials": [
     {
       "name": "Sodium hydroxide",
-      "category": "chemical",
+      "category": "chemicals",
       "status": "matched",
-      "notes": "Both DBs matched",
+      "notes": "",
       "matches": {
-        "HiQLCD": {"dataset_name": "...", "region": "CN", "gwp": 1.02, "system_model": "cut_off", "link": "..."},
+        "HiQLCD":    {"dataset_name": "...", "region": "CN",  "gwp": 1.02, "system_model": "cut_off", "link": "..."},
         "Ecoinvent": {"dataset_name": "...", "region": "RER", "gwp": 1.54, "system_model": "cut_off", "link": "..."}
       }
     }
@@ -134,12 +137,10 @@ This is the **fallback**, not the default path.
 }
 ```
 
-## Scripts
-```bash
-python ${CLAUDE_SKILL_DIR}/scripts/export_results.py progress.json output.xlsx
-python ${CLAUDE_SKILL_DIR}/scripts/progress.py qa progress.json
-```
+`category` must be one of: `ferrous` `non_ferrous` `plastics` `chemicals` `electronics` `other`
 
-## Reference
-- [references/search-guide.md](references/search-guide.md) — proxy methods, DB notes
-- [references/categories.md](references/categories.md) — unit conversions
+`status`: `matched` | `proxy` | `unmatched` | `pending`
+
+## References
+- [references/search-guide.md](references/search-guide.md) — proxy strategies, retry methods
+- [references/categories.md](references/categories.md) — category values, unit conversions
