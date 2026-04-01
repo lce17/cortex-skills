@@ -169,7 +169,7 @@ with open("work/batch_NN_matches.json", "w") as f:
 print(f"batch NN: {len([m for m in matches if m.get('dataset_key')])} matched, {len([m for m in matches if not m.get('dataset_key')])} gaps")
 ```
 
-Workers do NOT call `lookup_lca_datasets`. GWP is looked up in Phase 3 in one batch.
+Workers do NOT call lookup. GWP is looked up in Phase 3 via `mcp__local-data__lookup_datasets` (writes to file, not conversation).
 
 ---
 
@@ -287,15 +287,26 @@ with open("work/all_matches.json", "w") as f:
 _log("phase3_merge", {"total": len(all_matches), "matched": len(matched), "gaps": len(gaps)})
 ```
 
-### 3b. GWP lookup — one call for all keys
+### 3b. GWP lookup — one call, results to file (not conversation)
 ```python
 keys = list({m["dataset_key"] for m in all_matches if m.get("dataset_key")})
 ```
 ```
-lookup_lca_datasets(dataset_keys="key1,key2,key3,...")
+mcp__local-data__lookup_datasets(dataset_keys=keys, output_path="work/lookup_results.json")
 ```
-
-Update `gwp` and `link` in each match entry from the lookup response.
+This writes full dataset details (GWP, description, link, etc.) to `work/lookup_results.json`.
+Then read the file and update `gwp` and `link` in each match entry:
+```python
+import json
+with open("work/lookup_results.json") as f:
+    lookup = json.load(f)
+gwp_map = {r["key"]: r for r in lookup["results"]}
+for m in all_matches:
+    info = gwp_map.get(m.get("dataset_key", ""))
+    if info:
+        m["gwp"] = info.get("gwp")
+        m["link"] = info.get("link", "")
+```
 
 ---
 
@@ -355,7 +366,7 @@ Workers can call this inline for their own gaps. Log the call to `work/log.jsonl
 - **After 3 retries: if match rate ≥ 80%, accept automatically. If match rate < 80%, ask the user via AskUserQuestion to continue or stop.**
 - **If user chooses stop: halt pipeline, preserve all work files, present partial results.**
 - **One bash block per worker.** All items in a batch in one grep block.
-- **Workers do NOT call lookup_lca_datasets.** GWP is batched in Phase 3 only.
+- **Workers do NOT call lookup.** GWP is batched in Phase 3 via `mcp__local-data__lookup_datasets` (writes to file, not conversation).
 - **system_model = cut_off.** Reject EN_15804 and APOS.
 - **Matching stage → progress.json. Rendering stage → Excel. Never mix.**
 - **Log every phase boundary and QA decision to work/log.jsonl.**

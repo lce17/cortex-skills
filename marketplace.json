@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-03-29T02:00:00Z",
+  "updated_at": "2026-04-01T17:00:00Z",
   "skills": [
     {
       "id": "feedback",
@@ -125,7 +125,7 @@
       "id": "bom",
       "name": "BOM",
       "description": "物料清单/原材料清单 → LCA 数据库匹配，支持 BOM、Scope 3 inventory 等任意材料表。上传 Excel/CSV 物料表时自动触发",
-      "version": "5.3.0",
+      "version": "5.4.0",
       "author": "HiQ",
       "tags": [
         "lca",
