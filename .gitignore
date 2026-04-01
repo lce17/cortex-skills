@@ -1,0 +1,8 @@
+
+# Test outputs
+*.xlsx
+bom_eval_*.html
+
+# Python cache
+__pycache__/
+*.pyc
