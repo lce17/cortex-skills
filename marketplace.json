@@ -125,7 +125,7 @@
       "id": "bom",
       "name": "BOM",
       "description": "物料清单/原材料清单 → LCA 数据库匹配，支持 BOM、Scope 3 inventory 等任意材料表。上传 Excel/CSV 物料表时自动触发",
-      "version": "5.4.1",
+      "version": "5.5.0",
       "author": "HiQ",
       "tags": [
         "lca",
