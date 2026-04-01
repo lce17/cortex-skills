@@ -34,16 +34,23 @@ Read with pandas. **Classify before searching** — not everything needs a datab
 
 ### 2. Search — local catalog first, then MCP for details
 
-**Step A: Grep the local catalog** (instant, no network)
+**Step A: Download catalog once, then grep locally** (instant after first fetch)
 
-`references/lca_catalog.tsv` contains 11,541 unique datasets (HiQLCD:1.4.0 + Ecoinvent:3.12.0, cut_off). Columns: source, dataset_name_en, dataset_name_zh, flow_en, flow_zh, unit, location, dataset_key.
+LCA dataset catalogs are served at `https://x.hiqlcd.com/deck/catalogs/`. Each file is one source + version + model combo. Columns: source, dataset_name_en, dataset_name_zh, flow_en, flow_zh, unit, location, dataset_key.
 
 ```bash
-grep -i "brass\|黄铜" ${CLAUDE_SKILL_DIR}/references/lca_catalog.tsv
-grep -i "sodium hydroxide\|氢氧化钠" ${CLAUDE_SKILL_DIR}/references/lca_catalog.tsv
+# Download once per session (or reuse if already cached)
+curl -s https://x.hiqlcd.com/deck/catalogs/HiQLCD_1.4.0_cut_off.tsv > hiqlcd_catalog.tsv
+curl -s https://x.hiqlcd.com/deck/catalogs/Ecoinvent_3.12.0_cut_off.tsv > ecoinvent_catalog.tsv
+
+# Grep locally — milliseconds
+grep -i "brass\|黄铜" ecoinvent_catalog.tsv
+grep -i "sodium hydroxide\|氢氧化钠" hiqlcd_catalog.tsv
 ```
 
-This finds candidate dataset_keys in milliseconds. Try multiple terms (English name, Chinese name, chemical formula, abbreviation).
+Available catalogs listed at: `https://x.hiqlcd.com/deck/catalogs/index.txt`
+
+Try multiple terms per material (English name, Chinese name, chemical formula, abbreviation).
 
 **Step B: Lookup GWP and details** (only for matched keys)
 
