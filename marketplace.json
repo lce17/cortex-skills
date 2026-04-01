@@ -123,7 +123,7 @@
     },
     {
       "id": "bom",
-      "name": "BOM",
+      "name": "Matching BOM",
       "description": "物料清单/原材料清单 → LCA 数据库匹配，支持 BOM、Scope 3 inventory 等任意材料表。上传 Excel/CSV 物料表时自动触发",
       "version": "5.5.0",
       "author": "HiQ",
@@ -193,7 +193,7 @@
     },
     {
       "id": "lca-datasets",
-      "name": "LCA Datasets",
+      "name": "Querying LCA Datasets",
       "description": "LCA 数据集的主技能：引导澄清、搜索数据库、展示结果表格。搜材料碳足迹、排放因子、GWP 时自动触发",
       "version": "2.0.0",
       "required": true,

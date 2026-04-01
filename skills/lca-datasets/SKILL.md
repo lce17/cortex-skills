@@ -1,5 +1,5 @@
 ---
-name: lca-datasets
+name: querying-lca-datasets
 description: 'Searches, clarifies, and presents LCA emission factors and carbon footprint datasets. Use when the user mentions materials, products, GWP, carbon footprint, emission factors, or asks to find/compare datasets — even without explicit mention of "search" or "dataset".'
 ---
 
