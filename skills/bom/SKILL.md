@@ -51,7 +51,8 @@ lookup_lca_datasets(dataset_keys="key1,key2,key3,...")
 python ${CLAUDE_SKILL_DIR}/scripts/progress.py init bom.json HiQLCD,Ecoinvent progress.json
 
 # 2. Write matches.json from grep + lookup results (flat array):
-#    [{"name":"NaOH", "database":"HiQLCD", "dataset_name":"...", "region":"CN", "gwp":1.02, "system_model":"cut_off", "link":"..."}, ...]
+#    [{"name":"NaOH", "database":"HiQLCD", "dataset_name":"...", "unit":"kg", "region":"CN", "gwp":1.02, "system_model":"cut_off", "link":"https://lab.hiq.earth/..."}, ...]
+# Fields: name, database, dataset_name, unit (from catalog), region, gwp (from lookup), system_model, link (dataset URL)
 # (write this file with a short python/bash script)
 
 # 3. Fill progress.json from matches
@@ -67,7 +68,9 @@ python ${CLAUDE_SKILL_DIR}/scripts/progress.py qa progress.json
 python ${CLAUDE_SKILL_DIR}/scripts/export_results.py progress.json output.xlsx
 ```
 
-`export_results.py` produces 4 sheets (Summary, Results, Gaps, Methodology). If the user needs a different format, write a custom renderer that reads `progress.json` — no MCP calls, no matching logic in this stage.
+`export_results.py` produces 4 sheets (Summary, Results, Gaps, Methodology) with formatting, colors, and hyperlinks. It already renders `alternatives` and `components`/`is_weighted` in the Notes column.
+
+**Always try `export_results.py` first.** Only write custom Excel code if the script fails or the user explicitly asks for a different format. Custom code should read `progress.json` — no MCP calls, no matching logic in the rendering stage.
 
 Then `present_files`. Use `TodoWrite` throughout.
 
@@ -117,30 +120,66 @@ search_lca_datasets(
 
 ## progress.json schema
 
-```json
-{
-  "file": "inventory.xlsx",
-  "databases": ["HiQLCD", "Ecoinvent"],
-  "system_model": "cut_off",
-  "materials": [
-    {
-      "name": "Sodium hydroxide",
-      "category": "chemicals",
-      "status": "matched",
-      "notes": "",
-      "matches": {
-        "HiQLCD":    {"dataset_name": "...", "region": "CN",  "gwp": 1.02, "system_model": "cut_off", "link": "..."},
-        "Ecoinvent": {"dataset_name": "...", "region": "RER", "gwp": 1.54, "system_model": "cut_off", "link": "..."}
-      }
-    }
-  ]
-}
-```
-
-`category` must be one of: `ferrous` `non_ferrous` `plastics` `chemicals` `electronics` `other`
+`category`: `ferrous` | `non_ferrous` | `plastics` | `chemicals` | `electronics` | `other`
 
 `status`: `matched` | `proxy` | `unmatched` | `pending`
 
+**Direct match:**
+```json
+{
+  "name": "Sodium hydroxide",
+  "category": "chemicals",
+  "status": "matched",
+  "notes": "",
+  "matches": {
+    "HiQLCD":    {"dataset_name": "...", "unit": "kg", "region": "CN",  "gwp": 1.02, "system_model": "cut_off", "link": "..."},
+    "Ecoinvent": {"dataset_name": "...", "unit": "kg", "region": "RER", "gwp": 1.54, "system_model": "cut_off", "link": "..."}
+  }
+}
+```
+
+**Multiple candidates** — when several datasets are plausible, put the recommended one at top level and list the rest in `alternatives`:
+```json
+{
+  "name": "Copper",
+  "category": "non_ferrous",
+  "status": "matched",
+  "notes": "Primary: primary smelting. Alt: secondary smelting (recycled).",
+  "matches": {
+    "HiQLCD": {
+      "dataset_name": "Copper, cathode", "unit": "kg", "region": "CN", "gwp": 6.26,
+      "system_model": "cut_off", "link": "...",
+      "alternatives": [
+        {"dataset_name": "Copper, secondary smelting", "unit": "kg", "gwp": 0.34, "region": "CN", "note": "recycled — use if scrap input"}
+      ]
+    }
+  }
+}
+```
+
+**Weighted average** (e.g. Brass = Cu×65% + Zn×35%):
+```json
+{
+  "name": "Brass",
+  "category": "non_ferrous",
+  "status": "proxy",
+  "notes": "Weighted: Cu 65% + Zn 35%, bias high (~+5%)",
+  "matches": {
+    "HiQLCD": {
+      "dataset_name": "Brass (Cu×0.65 + Zn×0.35)",
+      "gwp": 4.23,
+      "is_weighted": true,
+      "components": [
+        {"dataset_name": "Copper, cathode", "dataset_key": "...", "gwp": 6.26, "weight": 0.65},
+        {"dataset_name": "Zinc ingot",      "dataset_key": "...", "gwp": 0.87, "weight": 0.35}
+      ]
+    }
+  }
+}
+```
+
+`gwp` is the pre-computed weighted result. Both `alternatives` and `components` are rendered automatically in the Excel Notes column.
+
 ## References
-- [references/search-guide.md](references/search-guide.md) — proxy strategies, retry methods
+- [references/search-guide.md](references/search-guide.md) — proxy/weighted guidance, DB notes
 - [references/categories.md](references/categories.md) — category values, unit conversions

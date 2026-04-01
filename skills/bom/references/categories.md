@@ -7,21 +7,16 @@
 
 ## Standard LCA Categories
 
-| Category | Examples | LCA Unit | Notes |
+Use exactly these `category` values in bom.json and progress.json (validated by `progress.py validate-bom`):
+
+| category value | Examples | LCA Unit | Notes |
 |----------|----------|----------|-------|
-| Ferrous metals | Carbon steel, stainless steel, cast iron | kg | Specify alloy/grade (footprint varies 2-10x) |
-| Non-ferrous metals | Aluminum, copper, zinc, brass | kg | Primary vs recycled (Al: 4-10x difference) |
-| Plastics & polymers | PE, PP, PVC, ABS, PA, PET | kg | Specify polymer type |
-| Chemicals | Solvents, adhesives, coatings | kg or L | If L, need density |
-| Electronics | PCB, IC, connectors, capacitors | kg or pcs | Need unit weight for pcs |
-| Building materials | Concrete, cement, glass, ceramics | kg or m³ | |
-| Energy — electricity | Grid mix, solar, wind | kWh | Region matters significantly |
-| Energy — heat | Natural gas, steam, diesel | MJ or m³ | Specify fuel type |
-| Transport — inbound | Road, rail, sea, air | tkm | distance × weight |
-| Packaging | Cardboard, PE film, wood pallet | kg | |
-| Water | Process, cooling, deionized | m³ | Treatment type matters |
-| Waste — solid | Landfill, incineration, recycling | kg | Output flow |
-| Waste — liquid | Wastewater treatment | m³ | |
+| `ferrous` | Carbon steel, stainless steel, cast iron | kg | Specify alloy/grade (footprint varies 2-10x) |
+| `non_ferrous` | Aluminum, copper, zinc, brass | kg | Primary vs recycled (Al: 4-10x difference) |
+| `plastics` | PE, PP, PVC, ABS, PA, PET | kg | Specify polymer type |
+| `chemicals` | Solvents, adhesives, coatings, pulping chemicals | kg or L | If L, need density |
+| `electronics` | PCB, IC, connectors, capacitors | kg or pcs | Need unit weight for pcs |
+| `other` | Building materials, packaging, water treatment | kg or m³ | Catch-all for anything above |
 
 ## LCI Completeness Checklist
 

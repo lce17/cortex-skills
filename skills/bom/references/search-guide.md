@@ -1,66 +1,36 @@
-# LCA Database Search Guide
+# Search & Proxy Guide
 
-## How LCA databases work
+## MCP tools (fallback only)
 
-LCA databases index by **process activity**, not product name. The dataset name describes the production process; the `flow` (reference product) is what you actually match against.
+**`lookup_lca_datasets`** — primary MCP call. Pass all matched `dataset_key` values at once.
 
-Each dataset has: `dataset_name` (process), `flow_name` (product), `source`, `version`, `system_model`, `gwp100`, `unit`, `location_code`.
+**`search_lca_datasets`** — single-material fallback when grep returns zero. Always include `system_model="cut_off"`.
 
-## Search tools
+**`batch_search_lca_datasets`** — last resort when multiple materials all fail grep and single search. Avoid unless necessary.
 
-**`batch_search_lca_datasets`** — one call, multiple materials, server-side parallel. Returns top N candidates per material. Use for initial matching.
+## Grep tips
 
-**`search_lca_datasets`** — single material. Use for retries with adjusted queries.
+- Ecoinvent: try `"market for X"` before `"X production"`.
+- HiQLCD: Chinese terms often match more entries than English.
+- One grep call, all terms: `grep -i "term1\|term2\|formula"`.
 
-**`lookup_lca_datasets`** — batch fetch detail links by dataset key. Call after matching to get URLs for Excel.
+## No direct match
 
-## Query construction principles
+Use a proxy or weighted average. Document in the `notes` field: which strategy, bias direction, estimated error %.
 
-1. **Think: what IS this material?** → translate to database naming. You have the domain knowledge — use it.
-2. **Ecoinvent: try "market for X" first** — covers most standard materials. Fall back to "X production" for specific routes.
-3. **HiQLCD: Chinese queries score ~2x higher** — use Chinese chemical/material names as query.
-4. **entity_terms: bilingual** — query matches DB naming, entity_terms adds Chinese + English + abbreviation + chemical formula.
-5. **One batch per database** — don't mix sources in a single batch_search call.
+For weighted matches, set `is_weighted: true` and include a `components` array (see progress.json schema in SKILL.md).
 
-## Retry strategies — LCA professional thinking
-
-When initial search fails, apply domain reasoning. Ordered by preference:
-
-### Precursor / upstream (前驱体)
-BOM says processed product; database has raw material. Raw material dominates GWP.
-- Copper tube → cathode copper (forming <5% of GWP)
-- Steel plate → steel billet (rolling <3%)
-- Nylon fabric → polyamide granulate
-
-### Process-similar substitute (工艺相似)
-Database lacks exact material; use one with similar chemistry and energy intensity.
-- PBT → PET (both condensation polyesters, ±15%)
-- ABS → HIPS (both styrenic polymers)
-
-### Component weight-average (主材料加权)
-For alloys/composites with no direct dataset:
-- Brass ≈ Cu×65% + Zn×35% (tested: 1.4% error vs Ecoinvent)
-- GF30 composite ≈ base resin×70% + glass fibre×30%
-
-### Category proxy (类别替代)
-Last resort, only for <1% contribution items.
-
-**Always document:** which strategy, bias direction, % of total impact.
-
-## Database-specific notes
-
-### Ecoinvent
-- "market for X" includes transport/logistics — more representative for Scope 3
-- "X production" is single process — use when you need specific production route
-- Has broad coverage: alloys, specialty chemicals, paper industry materials
-- `source_version` field enables version-specific filtering (e.g., "Ecoinvent:3.12.0")
+## DB-specific notes
 
 ### HiQLCD
-- Strong for Chinese manufacturing data (metals, common plastics, electronics)
-- `dataset_name.zh_CN` indexed — Chinese queries get higher BM25 scores
-- Gaps: many alloys (brass, bronze), some specialty polymers (PBT, PC, UP), silver metal
-- GF plastics: only one generic entry, cannot differentiate PA6/PA66
+- Strong CN manufacturing data: metals, common plastics, electronics.
+- Chinese queries score higher (BM25 indexed on zh_CN).
+- **Confirmed gaps**: brass, bronze, cupronickel, silver metal, PBT, UP.
+- **Limited** (< 3 entries): PC, Zamak (use `"zinc alloy"`).
 
-## Database aliases
+### Ecoinvent
+- `"market for X"` includes transport/logistics — preferred for Scope 3.
+- `"X production"` is single-process — use for specific production routes.
 
+## DB aliases
 HaiKe / HiQ / 海科 → HiQLCD | EI → Ecoinvent | CM → CarbonMinds | 天工 → TianGong | EF → Environmental Footprints

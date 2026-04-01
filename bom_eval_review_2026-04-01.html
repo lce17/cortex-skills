@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BOM Skill — 真实 Catalog Eval 报告 | 2026-04-01</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f8f9fa; color: #212529; }
+  .header { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%); color: white; padding: 32px 40px; }
+  .header h1 { font-size: 24px; font-weight: 700; margin-bottom: 8px; }
+  .header .sub { font-size: 14px; opacity: 0.7; }
+  .header .badges { display: flex; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
+  .badge { background: rgba(255,255,255,0.15); border-radius: 20px; padding: 4px 12px; font-size: 12px; }
+  .badge.green { background: rgba(40,167,69,0.3); }
+  .badge.yellow { background: rgba(255,193,7,0.3); }
+  .badge.red { background: rgba(220,53,69,0.3); }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 32px 20px; }
+
+  .section { background: white; border-radius: 12px; padding: 24px; margin-bottom: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  .section h2 { font-size: 16px; font-weight: 700; color: #0f3460; margin-bottom: 16px; border-bottom: 2px solid #e9ecef; padding-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .section h3 { font-size: 14px; font-weight: 600; color: #495057; margin: 16px 0 8px; }
+
+  .status-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 0; }
+  .status-card { border-radius: 8px; padding: 16px; border: 1px solid #dee2e6; }
+  .status-card.pass { border-color: #28a745; background: #f0fff4; }
+  .status-card.warn { border-color: #ffc107; background: #fffdf0; }
+  .status-card.fail { border-color: #dc3545; background: #fff5f5; }
+  .status-card .icon { font-size: 20px; margin-bottom: 8px; }
+  .status-card .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #6c757d; margin-bottom: 4px; }
+  .status-card .value { font-size: 15px; font-weight: 700; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { background: #f8f9fa; padding: 8px 12px; text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #6c757d; border-bottom: 2px solid #dee2e6; }
+  td { padding: 8px 12px; border-bottom: 1px solid #f1f3f5; vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #f8f9fa; }
+
+  .hit { color: #28a745; font-weight: 600; }
+  .miss { color: #dc3545; font-weight: 600; }
+  .warn-text { color: #856404; }
+
+  .assertion-block { border-radius: 8px; padding: 16px; margin-bottom: 12px; border-left: 4px solid; }
+  .assertion-block.pass { border-color: #28a745; background: #f0fff4; }
+  .assertion-block.warn { border-color: #ffc107; background: #fffdf0; }
+  .assertion-block.fail { border-color: #dc3545; background: #fff5f5; }
+  .assertion-title { font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+  .assertion-finding { font-size: 13px; color: #495057; line-height: 1.6; }
+  .assertion-finding code { background: #e9ecef; padding: 1px 5px; border-radius: 3px; font-family: monospace; font-size: 12px; }
+
+  .triage-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .triage-card { border-radius: 8px; padding: 14px; border: 1px solid #dee2e6; }
+  .triage-card h4 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: #6c757d; margin-bottom: 8px; }
+  .triage-card .count { font-size: 22px; font-weight: 700; color: #0f3460; }
+  .triage-card .items { font-size: 12px; color: #6c757d; margin-top: 4px; line-height: 1.5; }
+
+  .skill-update { background: #e8f4fd; border: 1px solid #bee3f8; border-radius: 8px; padding: 16px; margin-top: 16px; }
+  .skill-update h4 { color: #0c63e4; font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+  .skill-update p { font-size: 13px; color: #495057; line-height: 1.6; }
+  .skill-update code { background: rgba(12,99,228,0.1); padding: 1px 5px; border-radius: 3px; font-family: monospace; font-size: 12px; color: #0c63e4; }
+
+  .next-session { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 12px; padding: 24px; margin-top: 24px; }
+  .next-session h2 { color: white; border-bottom-color: rgba(255,255,255,0.3); font-size: 15px; }
+  .next-session ul { list-style: none; padding: 0; }
+  .next-session li { padding: 8px 0; font-size: 13px; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; align-items: flex-start; gap: 8px; }
+  .next-session li:last-child { border: none; }
+  .step-num { background: rgba(255,255,255,0.2); border-radius: 12px; padding: 1px 8px; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+
+  .gap-highlight { background: #fff3cd; border: 1px solid #ffc107; border-radius: 4px; padding: 2px 6px; font-size: 11px; font-weight: 600; color: #856404; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🔬 BOM Skill — 真实 Catalog Eval 报告</h1>
+  <div class="sub">本地 TSV grep 匹配 | 2026-04-01 | 新会话首次真实验证</div>
+  <div class="badges">
+    <span class="badge green">✅ 网络连通</span>
+    <span class="badge green">✅ HiQLCD 1.4.0 (1,448行)</span>
+    <span class="badge green">✅ Ecoinvent 3.12.0 (10,095行)</span>
+    <span class="badge green">✅ Key Material List 已匹配</span>
+    <span class="badge green">✅ PaperPulp Triage 完成</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- 连通性 -->
+  <div class="section">
+    <h2>📡 基础设施验证</h2>
+    <div class="status-grid">
+      <div class="status-card pass">
+        <div class="icon">🌐</div>
+        <div class="label">lab.hiq.earth 连通性</div>
+        <div class="value">✅ PASS</div>
+        <div style="font-size:12px;color:#6c757d;margin-top:4px">index.txt → 33个catalog</div>
+      </div>
+      <div class="status-card pass">
+        <div class="icon">📦</div>
+        <div class="label">HiQLCD 1.4.0 cut-off</div>
+        <div class="value">1,448 条</div>
+        <div style="font-size:12px;color:#6c757d;margin-top:4px">下载并本地缓存 ✅</div>
+      </div>
+      <div class="status-card pass">
+        <div class="icon">📦</div>
+        <div class="label">Ecoinvent 3.12.0 cut-off</div>
+        <div class="value">10,095 条</div>
+        <div style="font-size:12px;color:#6c757d;margin-top:4px">下载并本地缓存 ✅</div>
+      </div>
+      <div class="status-card warn">
+        <div class="icon">🔑</div>
+        <div class="label">lookup_lca_datasets API</div>
+        <div class="value">⚠️ 需认证</div>
+        <div style="font-size:12px;color:#6c757d;margin-top:4px">返回"请更新并重新登录"</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Eval 1: Key Material List -->
+  <div class="section">
+    <h2>📋 Eval 1: Key Material List — 22 条材料匹配结果</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>分类</th>
+          <th>材料</th>
+          <th>HiQLCD 1.4.0</th>
+          <th>Ecoinvent 3.12.0</th>
+          <th>备注</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td rowspan="9" style="color:#6c757d;font-weight:600;">金属材料</td>
+          <td>Stainless steel 不锈钢</td>
+          <td class="hit">✅ 81 条</td>
+          <td class="hit">✅ 6 条</td>
+          <td>多选项，需筛最优</td>
+        </tr>
+        <tr>
+          <td>Steel (carbon) 碳素钢</td>
+          <td class="hit">✅ 46 条</td>
+          <td class="hit">✅ 12 条</td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>Copper (pure) 纯铜</td>
+          <td class="hit">✅ 35 条</td>
+          <td class="hit">✅ 81 条</td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>Copper alloy — 白铜 (cupronickel)</td>
+          <td class="miss">❌ 0</td>
+          <td class="miss">❌ 0</td>
+          <td><span class="gap-highlight">GAP</span> 两库均无</td>
+        </tr>
+        <tr>
+          <td>Copper alloy — 黄铜 (brass)</td>
+          <td class="miss">❌ 0</td>
+          <td class="hit">✅ 22 条</td>
+          <td>仅 EI 有</td>
+        </tr>
+        <tr>
+          <td>Copper alloy — 青铜 (bronze)</td>
+          <td class="miss">❌ 0</td>
+          <td class="hit">✅ 9 条</td>
+          <td>仅 EI 有</td>
+        </tr>
+        <tr>
+          <td>Silver 银 <em>(BOM写作"Sliver")</em></td>
+          <td class="miss">❌ 仅光伏银浆</td>
+          <td class="hit">✅ market for silver</td>
+          <td><span class="gap-highlight">GWP待验证</span></td>
+        </tr>
+        <tr>
+          <td>Aluminium 铝</td>
+          <td class="hit">✅ 44 条</td>
+          <td class="hit">✅ 198 条</td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>Zamak (zinc alloy)</td>
+          <td class="hit">✅ 16 条</td>
+          <td class="hit">✅ 53 条</td>
+          <td>以 zinc alloy 匹配</td>
+        </tr>
+        <tr>
+          <td rowspan="7" style="color:#6c757d;font-weight:600;">塑料材料</td>
+          <td>PA6 GF30</td>
+          <td class="miss">❌ 0</td>
+          <td class="hit">✅ 8 条 (polyamide+GF)</td>
+          <td>HiQLCD 无</td>
+        </tr>
+        <tr>
+          <td>PA66 GF30</td>
+          <td class="miss">❌ 0</td>
+          <td class="miss">❌ 0</td>
+          <td><span class="gap-highlight">GAP</span> 两库均无 PA66</td>
+        </tr>
+        <tr>
+          <td>PBT GF30</td>
+          <td class="miss">❌ 0</td>
+          <td class="miss">❌ 0</td>
+          <td><span class="gap-highlight">GAP</span> 已确认缺口</td>
+        </tr>
+        <tr>
+          <td>PC GF30</td>
+          <td class="hit">✅ 1 条</td>
+          <td class="hit">✅ 2 条</td>
+          <td>条目少</td>
+        </tr>
+        <tr>
+          <td>PET</td>
+          <td class="hit">✅ 18 条</td>
+          <td class="hit">✅ 231 条</td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>UP (unsaturated polyester)</td>
+          <td class="miss">❌ 0</td>
+          <td class="hit">✅ 10 条</td>
+          <td>仅 EI 有</td>
+        </tr>
+        <tr>
+          <td colspan="4"></td>
+        </tr>
+        <tr>
+          <td rowspan="6" style="color:#6c757d;font-weight:600;">电子件</td>
+          <td>PWB (Printed Wiring Board)</td>
+          <td class="hit">✅ kg + m² 混合</td>
+          <td class="hit">✅ kg + m² 混合</td>
+          <td><span class="gap-highlight">单位歧义</span></td>
+        </tr>
+        <tr>
+          <td>Cables 电缆</td>
+          <td class="hit">✅ 37 条</td>
+          <td class="hit">✅ 71 条</td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>Capacitors 电容</td>
+          <td class="hit">✅ 8 条</td>
+          <td class="hit">✅ 17 条</td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>Connectors 连接器</td>
+          <td class="hit">✅ 2 条</td>
+          <td class="hit">✅ 8 条</td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>Diodes 二极管</td>
+          <td class="hit">✅ 1 条</td>
+          <td class="hit">✅ 8 条</td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>Integrated circuits 集成电路</td>
+          <td class="hit">✅ 28 条</td>
+          <td class="hit">✅ 340 条</td>
+          <td></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div style="margin-top:16px;display:flex;gap:16px;flex-wrap:wrap;">
+      <div style="background:#e8f5e9;border-radius:8px;padding:12px 16px;font-size:13px;">
+        <strong>命中率 (HiQLCD)</strong><br>
+        <span style="font-size:20px;font-weight:700;color:#2e7d32;">13/22</span>
+        <span style="color:#6c757d;"> = 59%</span>
+      </div>
+      <div style="background:#e8f5e9;border-radius:8px;padding:12px 16px;font-size:13px;">
+        <strong>命中率 (Ecoinvent)</strong><br>
+        <span style="font-size:20px;font-weight:700;color:#2e7d32;">18/22</span>
+        <span style="color:#6c757d;"> = 82%</span>
+      </div>
+      <div style="background:#e8f5e9;border-radius:8px;padding:12px 16px;font-size:13px;">
+        <strong>任一库命中</strong><br>
+        <span style="font-size:20px;font-weight:700;color:#2e7d32;">18/22</span>
+        <span style="color:#6c757d;"> = 82%</span>
+      </div>
+      <div style="background:#fff3cd;border-radius:8px;padding:12px 16px;font-size:13px;">
+        <strong>真实 GAPs</strong><br>
+        <span style="font-size:20px;font-weight:700;color:#856404;">4</span>
+        <span style="color:#6c757d;"> 条材料两库均无<br><small>白铜, PA66, PBT + 银(HiQLCD)</small></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 关键断言验证 -->
+  <div class="section">
+    <h2>🎯 关键断言验证 (4 项)</h2>
+
+    <div class="assertion-block warn">
+      <div class="assertion-title">⚠️ 银 (Silver) GWP ~474 — 部分验证</div>
+      <div class="assertion-finding">
+        <strong>catalog 层面已验证：</strong>HiQLCD 1.4.0 无纯银数据集（只有 2 条光伏银浆）。
+        Ecoinvent 3.12.0 有 <code>market for silver</code>（dataset_key: <code>0fd97e04-c3a6-381b-8b62-12e45f774b0d_3.12.0</code>）。
+        <br><br>
+        <strong>GWP 数值未能验证：</strong>catalog TSV 不含 GWP 列，<code>lookup_lca_datasets</code> API 返回"请更新 Cortex Desktop 后重新登录"（沙盒无 MCP 认证）。
+        <br><br>
+        <strong>文献参考：</strong>EI 3.x silver production 通常在 100–200 kg CO2e/kg（cut-off）；474 数值可能来自其他来源或包含额外因子。下一步需在本地 MCP 环境中 <code>lookup_lca_datasets</code> 确认。
+      </div>
+    </div>
+
+    <div class="assertion-block pass">
+      <div class="assertion-title">✅ PBT gap — 完全确认</div>
+      <div class="assertion-finding">
+        PBT / polybutylene terephthalate 在 <strong>HiQLCD 1.4.0</strong> 和 <strong>Ecoinvent 3.12.0</strong> 均无匹配（0 条）。
+        PA66 同样无匹配（0 条）。<br>
+        技能应对这两种材料输出 <code>NO_MATCH</code>，并提示用户需要替代数据集（如通用聚酯类或文献 EPD）。
+        这是经 <strong>真实 catalog grep</strong> 确认的数据缺口，非模拟结果。
+      </div>
+    </div>
+
+    <div class="assertion-block pass">
+      <div class="assertion-title">✅ PWB 单位歧义 — 完全确认</div>
+      <div class="assertion-finding">
+        PWB/PCB 在两个库中同时存在 <strong>kg</strong> 和 <strong>m²</strong> 两种单位：
+        <br>
+        • <strong>HiQLCD:</strong> "Printed Circuit Board assembly" = <code>kg</code>；"Printed Circuit Board, 8层" = <code>m²</code>
+        <br>
+        • <strong>Ecoinvent:</strong> surface mounting/through-hole mounting (blank) = <code>m²</code>；mounted mainboard/assembled = <code>kg</code>
+        <br><br>
+        技能必须在 PWB 匹配时向用户询问：数量单位是 kg 还是 m²？并根据答案选择对应数据集。SKILL.md 应明确写入此规则。
+      </div>
+    </div>
+
+    <div class="assertion-block fail">
+      <div class="assertion-title">❌ "能源不入库" — 表述需修正</div>
+      <div class="assertion-finding">
+        原断言"能源不入库"在 catalog 层面<strong>不成立</strong>：
+        HiQLCD 有 97 条 electricity 数据集、56 条 coal、76 条 natural gas；
+        Ecoinvent 有 454 条 electricity 相关数据集。<br><br>
+        <strong>正确表述应为：</strong>
+        对于 Scope 3 碳核算（GHG Protocol Category 3: Fuel & Energy），
+        能源类别<em>优先</em>使用国家/地区排放因子（中国国家电网因子、IPCC tier 1/2 等），
+        而非 LCA catalog 的 electricity 数据集。
+        LCA catalog 中的 electricity 数据集适用于<em>产品生命周期评价</em>中的供应链背景过程，
+        但其 GWP 包含上游基础设施排放，与 GHG Protocol 口径不同，混用会造成重复计算。
+        <br><br>
+        <strong>SKILL.md 建议修改：</strong>将"Energy → 不入库"改为"Energy → 优先用国家排放因子；如需LCA背景过程则用catalog"。
+      </div>
+    </div>
+  </div>
+
+  <!-- Eval 2: PaperPulp Triage -->
+  <div class="section">
+    <h2>🏭 Eval 2: PaperPulp Scope 3 — 162 项 Triage</h2>
+
+    <div class="triage-grid">
+      <div class="triage-card" style="border-color:#28a745;">
+        <h4>🔍 需 Catalog 搜索</h4>
+        <div class="count">~36 项</div>
+        <div class="items">纤维原料、化工原料(制浆/湿部)、填料、涂布材料、水处理药剂<br>目录 1.1–1.4 + 第五章</div>
+      </div>
+      <div class="triage-card" style="border-color:#17a2b8;">
+        <h4>📊 用排放因子表</h4>
+        <div class="count">~23 项</div>
+        <div class="items">能源 #37–44 (煤/气/电/蒸汽)<br>运输 #78–92 (海运/公路/铁路 tonne·km)</div>
+      </div>
+      <div class="triage-card" style="border-color:#6f42c1;">
+        <h4>💰 花费法 (Spend-based)</h4>
+        <div class="count">~25 项</div>
+        <div class="items">资本货物 #125–134 (万元CNY)<br>外购服务 #148–155 (万元CNY)<br>投资 #156–157</div>
+      </div>
+      <div class="triage-card" style="border-color:#fd7e14;">
+        <h4>📏 活动数据法</h4>
+        <div class="count">~22 项</div>
+        <div class="items">商务差旅 #108–114 (人·km)<br>员工通勤 #115–124 (人·km/年)<br>废弃物 #95–107 (吨+处置方式)</div>
+      </div>
+    </div>
+
+    <h3>关键材料 Catalog 匹配结果</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>材料</th>
+          <th>HiQLCD 1.4.0</th>
+          <th>Ecoinvent 3.12.0</th>
+          <th>备注</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>漂白针叶/阔叶木浆 (kraft pulp)</td>
+          <td class="hit">✅ "硫酸盐纸浆,漂白" (CN)</td>
+          <td class="miss">❌ 直接搜无 (kraft paper 有)</td>
+          <td>HiQLCD 唯一中文CN数据集命中</td>
+        </tr>
+        <tr>
+          <td>废纸 OCC</td>
+          <td class="hit">✅ 10 条</td>
+          <td class="hit">✅ 70 条</td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>竹浆 (bamboo pulp)</td>
+          <td class="miss">❌ 0</td>
+          <td class="hit">✅ 10 条</td>
+          <td>HiQLCD 缺口，特色造纸原料</td>
+        </tr>
+        <tr>
+          <td>NaOH 烧碱</td>
+          <td class="hit">✅ 1 条 (CN)</td>
+          <td class="hit">✅ 10 条</td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>H₂O₂ 双氧水</td>
+          <td class="miss">❌ 0</td>
+          <td class="hit">✅ 3 条</td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>碳酸钙 GCC/PCC</td>
+          <td class="hit">✅ 3 条</td>
+          <td class="hit">✅ 32 条</td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>高岭土 Kaolin</td>
+          <td class="hit">✅ 11 条</td>
+          <td class="hit">✅ 34 条</td>
+          <td></td>
+        </tr>
+        <tr>
+          <td>滑石粉 Talc</td>
+          <td class="miss">❌ 0</td>
+          <td class="miss">❌ 0</td>
+          <td><span class="gap-highlight">GAP</span> 两库均无</td>
+        </tr>
+        <tr>
+          <td>AKD 施胶剂</td>
+          <td class="miss">❌ 0</td>
+          <td class="hit">✅ 2 条 (alkylketene dimer)</td>
+          <td>仅 EI 有；需用全名搜索</td>
+        </tr>
+        <tr>
+          <td>PAC / PAM 水处理</td>
+          <td class="hit">✅ 有</td>
+          <td class="hit">✅ 有</td>
+          <td></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SKILL.md 需要的更新 -->
+  <div class="section">
+    <h2>🔧 SKILL.md 基于本次 Eval 的建议更新</h2>
+
+    <div class="skill-update">
+      <h4>1. 修正"能源"处理规则</h4>
+      <p>
+        将 Triage 表中的 <code>Energy → 不入库</code> 修改为：<br>
+        <strong>能源类 Scope 3 优先使用国家排放因子</strong>（中国电网 / IPCC / GHG Protocol）；
+        如需产品 LCA 背景过程，catalog 内有 electricity 数据集可用，但应注意与 GHG Protocol 口径差异，防止重复计算。
+      </p>
+    </div>
+
+    <div class="skill-update" style="background:#fff0f0;border-color:#ffcccc;">
+      <h4 style="color:#c00;">2. PWB 单位歧义 → 必须澄清</h4>
+      <p>
+        在 BOM 读取阶段，若发现 <code>PWB</code> / <code>PCB</code> / <code>Printed Wiring Board</code> 且单位不明，
+        <strong>必须在匹配前向用户确认单位</strong>：
+        <code>kg（按重量）</code> 还是 <code>m²（按面积）</code>？
+        两种单位对应完全不同的数据集和 GWP 数量级，不得随意选择。
+      </p>
+    </div>
+
+    <div class="skill-update">
+      <h4>3. 新增已知 GAP 清单（快速失败）</h4>
+      <p>
+        以下材料经真实 catalog 验证两库均无，直接标注 <code>NO_MATCH</code> 并提示用户：
+        <code>白铜(cupronickel)</code>, <code>PA66</code>, <code>PBT</code>, <code>滑石粉(talc)</code>。
+        不必在这些材料上重试多次搜索，节省 token 和时间。
+      </p>
+    </div>
+
+    <div class="skill-update">
+      <h4>4. 银(Silver)在 HiQLCD 无纯银数据集</h4>
+      <p>
+        BOM 中的 Silver / 银 应使用 <strong>Ecoinvent</strong> 的 <code>market for silver</code>。
+        HiQLCD 的 silver 条目均为光伏银浆，不适用于一般银金属需求。
+        同时应注意 BOM 中"Sliver"是"Silver"的拼写错误，需在文档预处理阶段纠正。
+      </p>
+    </div>
+  </div>
+
+  <!-- 下一步行动 -->
+  <div class="next-session">
+    <h2 style="border-bottom: 1px solid rgba(255,255,255,0.3); padding-bottom: 10px; margin-bottom: 16px;">🚀 下一步行动</h2>
+    <ul>
+      <li><span class="step-num">1</span> <strong>银 GWP 验证：</strong>在本地 MCP 环境（Cortex Desktop）中调用 <code>lookup_lca_datasets(dataset_keys="0fd97e04-c3a6-381b-8b62-12e45f774b0d_3.12.0")</code> 获取真实 GWP，确认是否 ~474 或其他数值</li>
+      <li><span class="step-num">2</span> <strong>SKILL.md 能源章节修正：</strong>根据上述发现更新 Triage 表，区分"LCA catalog electricity"vs"GHG Protocol emission factors"</li>
+      <li><span class="step-num">3</span> <strong>PWB 单位规则写入 SKILL.md：</strong>在 "3. Evaluate" 章节新增 PWB 单位确认步骤</li>
+      <li><span class="step-num">4</span> <strong>已知 GAP 快速失败表：</strong>在 SKILL.md Triage 中新增 known-gap 列表，减少无效搜索</li>
+      <li><span class="step-num">5</span> <strong>PaperPulp 完整 eval：</strong>在已连接 MCP 环境中跑完整 batch_search，验证 hardwood kraft pulp 的 Ecoinvent 匹配（可能是 "chemical pulp" 或 "market for sulfate pulp"）</li>
+    </ul>
+  </div>
+
+</div>
+</body>
+</html>
