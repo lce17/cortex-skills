@@ -9,14 +9,19 @@
 
 Use exactly these `category` values in bom.json and progress.json (validated by `progress.py validate-bom`):
 
+Must be one of these exact values (validated by `progress.py validate-bom`):
+
 | category value | Examples | LCA Unit | Notes |
 |----------|----------|----------|-------|
 | `ferrous` | Carbon steel, stainless steel, cast iron | kg | Specify alloy/grade (footprint varies 2-10x) |
 | `non_ferrous` | Aluminum, copper, zinc, brass | kg | Primary vs recycled (Al: 4-10x difference) |
 | `plastics` | PE, PP, PVC, ABS, PA, PET | kg | Specify polymer type |
-| `chemicals` | Solvents, adhesives, coatings, pulping chemicals | kg or L | If L, need density |
+| `chemicals` | Solvents, adhesives, coatings, pulping chemicals, acids, bases | kg or L | If L, need density |
 | `electronics` | PCB, IC, connectors, capacitors | kg or pcs | Need unit weight for pcs |
-| `other` | Building materials, packaging, water treatment | kg or m³ | Catch-all for anything above |
+| `energy` | Electricity, steam, coal, natural gas, fuel oil, biomass | kWh, MJ, kg | Specify energy carrier and grid/source |
+| `water` | Fresh water, process water, river water, cooling water | m³ or kg | Distinguish intake vs consumed |
+| `transport` | Inbound logistics, outbound shipping, internal transfer | t·km | Specify mode (road/rail/sea) |
+| `other` | Fiber/pulp, packaging, building materials, services (out-of-scope) | varies | Catch-all; also use for items with no LCA dataset |
 
 ## LCI Completeness Checklist
 

@@ -98,6 +98,8 @@ _CAT_LABELS = {
     "plastics":    "Plastics & Polymers",
     "chemicals":   "Chemicals",
     "energy":      "Energy & Utilities",
+    "water":       "Water",
+    "transport":   "Transport & Logistics",
     "electronics": "Electronics",
     "other":       "Other",
 }

@@ -294,7 +294,7 @@ def fill(progress_path, matches_path):
 
 # ── validate-bom ──────────────────────────────────────────────────────────────
 
-VALID_CATEGORIES = {"ferrous", "non_ferrous", "plastics", "electronics", "chemicals", "other"}
+VALID_CATEGORIES = {"ferrous", "non_ferrous", "plastics", "electronics", "chemicals", "energy", "water", "transport", "other"}
 
 def validate_bom(bom_path):
     """Validate bom.json schema before initializing progress."""
