@@ -9,131 +9,110 @@ description: 'Match material lists to LCA databases and export comparison tables
 
 | Tool | When |
 |------|------|
-| `batch_search_lca_datasets` | Batch match — pass name/query/entity_terms, tool builds DSL server-side |
-| `search_lca_datasets` | Single-material search or retry |
-| `lookup_lca_datasets` | After matching — get detail links for Excel |
-| `progress.py` | Track state across large BOMs |
-| `export_results.py` | Generate Excel (4 sheets) |
+| `lookup_lca_datasets` | Get GWP + detail links for dataset_keys found via grep |
+| `search_lca_datasets` | ONLY when catalog grep finds zero results for a material |
+| `progress.py` | Build progress.json from matched data |
+| `export_results.py` | Generate Excel — **always use this, never write your own** |
 
 ## Workflow
 
 ```
-Read → Triage → batch_search → Write JSON → Read JSON → Evaluate → Retry → Export
+Read → Triage → Grep catalog → Lookup GWP → Build progress.json → export_results.py → present_files
 ```
+
+**Do NOT write your own Excel generation code.** Use `export_results.py`. It already handles 4 sheets, formatting, colors, everything.
 
 ### 1. Read & Triage
 
-Read with pandas. **Classify before searching** — not everything needs a database lookup:
+Read with pandas. **Not everything needs database search:**
 
-| Needs batch_search | Doesn't need batch_search |
+| Grep catalog for these | Skip these (standard factors) |
 |---|---|
-| Raw materials, chemicals, fillers, packaging | Energy (standard emission factors) |
-| Waste treatment processes | Transport (mode × distance) |
-| | Services, capital goods (spend-based) |
-| | Activity data (headcount, area, nights) |
+| Raw materials, chemicals, fillers, packaging | Energy (coal, gas, electricity) |
+| Waste treatment processes | Transport (tkm) |
+| | Services, capital goods (CNY) |
+| | Activity data (headcount, area) |
 
-### 2. Search — local catalog first, then MCP for details
+### 2. Grep local catalog
 
-**Step A: Download catalog once, then grep locally** (instant after first fetch)
-
-LCA dataset catalogs are served at `https://lab.hiq.earth/deck/catalogs/`. Each file is one source + version + model combo. Columns: source, dataset_name_en, dataset_name_zh, flow_en, flow_zh, unit, location, dataset_key.
+Download once, grep locally. **No MCP needed for matching.**
 
 ```bash
-# Download once per session (or reuse if already cached)
-curl -s https://lab.hiq.earth/deck/catalogs/HiQLCD_1.4.0_cut_off.tsv > hiqlcd_catalog.tsv
-curl -s https://lab.hiq.earth/deck/catalogs/Ecoinvent_3.12.0_cut_off.tsv > ecoinvent_catalog.tsv
+curl -s https://lab.hiq.earth/deck/catalogs/HiQLCD_1.4.0_cut_off.tsv > /tmp/hiqlcd.tsv
+curl -s https://lab.hiq.earth/deck/catalogs/Ecoinvent_3.12.0_cut_off.tsv > /tmp/ecoinvent.tsv
 
-# Grep locally — milliseconds
-grep -i "brass\|黄铜" ecoinvent_catalog.tsv
-grep -i "sodium hydroxide\|氢氧化钠" hiqlcd_catalog.tsv
+# Grep — try English name, Chinese name, chemical formula, abbreviation
+grep -i "sodium hydroxide\|氢氧化钠\|NaOH" /tmp/hiqlcd.tsv /tmp/ecoinvent.tsv
 ```
 
-Available catalogs listed at: `https://lab.hiq.earth/deck/catalogs/index.txt`
+Catalog columns: `source | dataset_name_en | dataset_name_zh | flow_en | flow_zh | unit | location | dataset_key | dataset_uuid`
 
-Try multiple terms per material (English name, Chinese name, chemical formula, abbreviation).
-
-Catalog deduplicates by `dataset_uuid`, keeping CN data first (CN > CN-province > GLO > RoW). If you need other regional variants, use `dataset_uuid` from the catalog to search via MCP:
+Catalog is deduplicated by dataset_uuid, CN data preferred. To explore regional variants, use dataset_uuid via MCP:
 ```
-search_lca_datasets(query="", dataset_uuid="<uuid from catalog>", enable_deduplication=false)
+search_lca_datasets(query="", dataset_uuid="<uuid>", enable_deduplication=false)
 ```
 
-**Step B: Lookup GWP and details** (only for matched keys)
+### 3. Lookup GWP
+
+Collect all matched `dataset_key` values, then ONE lookup call:
 
 ```
-lookup_lca_datasets(dataset_keys="key1,key2,key3")
+lookup_lca_datasets(dataset_keys="key1,key2,key3,...")
 ```
 
-This gets GWP values, detail links, and full metadata — only for the datasets you actually matched. Much faster than batch_search for the whole list.
+Returns GWP, detail links, metadata. **This is the only MCP call needed for most BOMs.**
 
-**Step C: If local catalog misses** — fall back to `batch_search_lca_datasets` or `search_lca_datasets` for fuzzy matching via MCP.
+### 4. Build progress.json → Export
 
-```
-batch_search_lca_datasets(
-  queries='[{"name":"...", "query":"...", "entity_terms":"..."}]',
-  sources="HiQLCD:1.4.0",
-  system_model="cut_off"
-)
-↓
-Write result → batch_hiqlcd.json     ← IMMEDIATELY, before doing anything else
-```
-
-### 3. Evaluate
-
-Read the saved JSON. For each material, check:
-1. Does `flow` describe the **same material**? (not just keyword overlap)
-2. Is `gwp` plausible?
-3. Is `unit` correct? (usually kg)
-
-### 4. Retry
-
-Wrong match → change query, try synonyms, switch DB. Both DBs fail → proxy (upstream material, similar process, component weight-average). No proxy → mark gap, ask user.
-
-### 5. Export
+Write progress.json (see format below), then:
 
 ```bash
-# Optional: structured progress tracking for large BOMs
-python ${CLAUDE_SKILL_DIR}/scripts/progress.py init bom.json HiQLCD,Ecoinvent
-python ${CLAUDE_SKILL_DIR}/scripts/progress.py merge progress.json batch-*.json
-python ${CLAUDE_SKILL_DIR}/scripts/progress.py qa progress.json
-
-# Generate Excel
 python ${CLAUDE_SKILL_DIR}/scripts/export_results.py progress.json output.xlsx
 ```
 
-Then `present_files` to deliver. Use `TodoWrite` throughout so the user sees progress.
+Then `present_files` to deliver. Use `TodoWrite` throughout.
+
+### 5. Only if grep misses
+
+If a material has zero grep results in both catalogs, THEN use MCP search:
+
+```
+search_lca_datasets(query="...", sources="Ecoinvent:3.12.0", entity_terms="...")
+```
+
+This is the **fallback**, not the default path.
 
 ---
 
 ## Rules
 
-- **system_model = cut_off, no exceptions.** If a dataset is EN_15804 or APOS, find a cut_off alternative or mark as gap.
-- **Always save batch_search results to file before evaluating.**
+- **system_model = cut_off, no exceptions.**
+- **Grep catalog first, MCP search only as fallback.**
+- **Use export_results.py for Excel, never write your own openpyxl code.**
 - **Check `flow` field, not score.** BM25 score ≠ semantic correctness.
 
-## Database quirks (from real testing — you won't know these without running)
-
-These are NOT domain knowledge — they're database-specific traps discovered through empirical testing on real BOM data.
+## Database quirks (from real testing)
 
 **HiQLCD:**
-- "stainless steel production" → returns **pressure gauges**, not raw material. Use "钢坯 304" or "steel billet 304".
-- "copper production" → returns **scrap recycling** (GWP 0.34). Use "阴极铜" for primary copper (GWP 6.26).
-- "铝锭 原生" (Chinese) → returns **recycled aluminium** (GWP 2.47). Use English "Aluminum unwrought primary" (GWP 13.54). Not all HiQLCD materials work better in Chinese.
-- GF plastics: PA6, PA66, PBT, PC all return the **same generic** "玻璃纤维增强塑料,注塑成型,聚酰胺" — cannot differentiate.
+- "stainless steel production" → returns **pressure gauges**. Grep "钢坯 304" or "steel billet".
+- "copper production" → returns **scrap recycling** (GWP 0.34). Grep "阴极铜" (GWP 6.26).
+- "铝锭 原生" → returns **recycled aluminium**. Grep English "Aluminum unwrought primary" (GWP 13.54).
+- GF plastics: PA6/PA66/PBT/PC all return **same generic** entry — cannot differentiate.
 - Confirmed gaps: brass, bronze, cupronickel, silver metal, zamak, PBT, PC, UP.
-- Some datasets are **EN_15804** model (e.g., cables). Verify system_model in results.
-- Capacitors: "电容" returns **铝电解电容器** (16.59). If BOM says "Film Capacitor", search "薄膜电容器" (6.18).
+- Some datasets are **EN_15804** model. Verify system_model.
+- Capacitors: "电容" returns **铝电解电容器**. If BOM says "Film Capacitor", grep "薄膜电容器".
 
 **Ecoinvent:**
-- "silver production" → returns **silver paste/compounds**. Use "market for silver" (flow=silver, GWP 474.94).
-- "market for aluminium" → returns **cast alloy** (GWP 22). Use "aluminium production primary ingot" (GWP 7.53).
-- PET: CH location GWP=0.38 is **recycled**. Specify "bottle grade" for virgin PET (GWP ~3.45).
-- PA66+GF30: "polyamide 66 glass fibre" returns **generic PA-GF** (8.91). Use "nylon 6-6 glass-filled" for PA66-specific (7.19). Ecoinvent uses "nylon 6-6" naming.
-- PBT: **doesn't exist** in either database. Proxy with PET (±15%).
-- PWB: unit is **per m²**, not per kg. Flag the mismatch.
+- "silver production" → returns **compounds**. Grep "market for silver" (flow=silver).
+- "market for aluminium" → returns **cast alloy** (GWP 22). Grep "aluminium production primary ingot".
+- PET CH GWP=0.38 is **recycled**. Grep "bottle grade" for virgin.
+- PA66+GF30: grep "nylon 6-6 glass-filled" (not "polyamide 66").
+- PBT: **doesn't exist**. Proxy with PET (±15%).
+- PWB: unit is **per m²**, not per kg.
 
 ## File Formats
 
-### progress.json (for scripts)
+### progress.json (for export_results.py)
 ```json
 {
   "file": "inventory.xlsx",
@@ -145,15 +124,22 @@ These are NOT domain knowledge — they're database-specific traps discovered th
       "name": "Sodium hydroxide",
       "category": "chemical",
       "status": "matched",
+      "notes": "Both DBs matched",
       "matches": {
-        "Ecoinvent": {"dataset_name": "...", "region": "GLO", "gwp": 1.54, "system_model": "cut_off", "link": "..."}
+        "HiQLCD": {"dataset_name": "...", "region": "CN", "gwp": 1.02, "system_model": "cut_off", "link": "..."},
+        "Ecoinvent": {"dataset_name": "...", "region": "RER", "gwp": 1.54, "system_model": "cut_off", "link": "..."}
       }
     }
   ]
 }
 ```
 
-## Reference
+## Scripts
+```bash
+python ${CLAUDE_SKILL_DIR}/scripts/export_results.py progress.json output.xlsx
+python ${CLAUDE_SKILL_DIR}/scripts/progress.py qa progress.json
+```
 
-- [references/search-guide.md](references/search-guide.md) — DB-specific notes, proxy methods
+## Reference
+- [references/search-guide.md](references/search-guide.md) — proxy methods, DB notes
 - [references/categories.md](references/categories.md) — unit conversions
