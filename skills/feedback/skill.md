@@ -13,9 +13,19 @@ description: 'Use this skill when the user wants to report a bug, request a feat
 
 1. **`gh` CLI 是否安装**
    ```bash
-   which gh
+   which gh 2>/dev/null || where gh 2>/dev/null
    ```
-   没有 → 提示安装：
+   如果上面找不到（Windows 的 bash 环境 PATH 可能不包含系统路径），按顺序尝试常见安装位置：
+   ```bash
+   # 注册表查询（最准确）
+   reg query "HKLM\SOFTWARE\GitHub CLI" /v InstallPath 2>/dev/null
+   # 常见路径
+   test -f "/c/Program Files/GitHub CLI/gh.exe" && echo "/c/Program Files/GitHub CLI/gh.exe"
+   test -f "$LOCALAPPDATA/Programs/gh/gh.exe" && echo "$LOCALAPPDATA/Programs/gh/gh.exe"
+   ```
+   找到后用绝对路径调用（如 `"/c/Program Files/GitHub CLI/gh.exe" auth status`）。
+   
+   都找不到 → 提示安装：
    - macOS: `brew install gh`
    - Windows: `winget install GitHub.cli`
    - Linux: `sudo apt install gh` 或 `sudo dnf install gh`
