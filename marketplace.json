@@ -6,12 +6,10 @@
       "id": "feedback",
       "name": "Feedback",
       "description": "提交 bug 报告和功能建议到 GitHub Issues，帮助改进 Cortex",
+      "description_en": "Submit bug reports and feature suggestions to GitHub Issues",
       "version": "1.0.0",
       "author": "HiQ",
-      "tags": [
-        "meta",
-        "feedback"
-      ],
+      "tags": ["meta", "feedback"],
       "path": "skills/feedback",
       "auto_install": true
     },
@@ -19,12 +17,10 @@
       "id": "xlsx",
       "name": "Excel",
       "description": "读写 Excel/CSV 表格、数据清洗、公式计算、图表生成",
+      "description_en": "Read/write Excel & CSV files, data cleaning, formulas, charts",
       "version": "1.0.0",
       "author": "HiQ",
-      "tags": [
-        "office",
-        "spreadsheet"
-      ],
+      "tags": ["office", "spreadsheet"],
       "path": "skills/xlsx",
       "auto_install": true
     },
@@ -32,12 +28,10 @@
       "id": "pdf",
       "name": "PDF",
       "description": "PDF 读取、合并、拆分、OCR、加水印、表单填写、加密解密",
+      "description_en": "Read, merge, split, OCR, watermark, fill forms, encrypt/decrypt PDFs",
       "version": "1.0.0",
       "author": "HiQ",
-      "tags": [
-        "office",
-        "document"
-      ],
+      "tags": ["office", "document"],
       "path": "skills/pdf",
       "auto_install": true
     },
@@ -45,12 +39,10 @@
       "id": "docx",
       "name": "Word",
       "description": "创建、编辑、读取 Word 文档，支持目录、页眉、批注、修订",
+      "description_en": "Create, edit, read Word documents with TOC, headers, comments, track changes",
       "version": "1.0.0",
       "author": "HiQ",
-      "tags": [
-        "office",
-        "document"
-      ],
+      "tags": ["office", "document"],
       "path": "skills/docx",
       "auto_install": true
     },
@@ -58,12 +50,10 @@
       "id": "pptx",
       "name": "PowerPoint",
       "description": "创建、编辑、读取 PPT 演示文稿，支持模板、布局、备注",
+      "description_en": "Create, edit, read PowerPoint presentations with templates, layouts, notes",
       "version": "1.0.0",
       "author": "HiQ",
-      "tags": [
-        "office",
-        "presentation"
-      ],
+      "tags": ["office", "presentation"],
       "path": "skills/pptx",
       "auto_install": true
     },
@@ -71,12 +61,10 @@
       "id": "frontend-design",
       "name": "Frontend Design",
       "description": "生成高质量前端界面：网页、组件、看板、海报、Landing Page",
+      "description_en": "Generate high-quality frontend interfaces: pages, components, dashboards, posters",
       "version": "1.0.0",
       "author": "HiQ",
-      "tags": [
-        "design",
-        "web"
-      ],
+      "tags": ["design", "web"],
       "path": "skills/frontend-design",
       "auto_install": true
     },
@@ -84,12 +72,10 @@
       "id": "product-self-knowledge",
       "name": "Product Knowledge",
       "description": "查询 HiQ Cortex 产品能力、功能规格、使用方式",
+      "description_en": "Query HiQ Cortex product capabilities, features, and usage",
       "version": "1.0.0",
       "author": "HiQ",
-      "tags": [
-        "meta",
-        "knowledge"
-      ],
+      "tags": ["meta", "knowledge"],
       "path": "skills/product-self-knowledge",
       "auto_install": true
     },
@@ -97,12 +83,10 @@
       "id": "theme-factory",
       "name": "Theme Factory",
       "description": "为幻灯片、文档、报告、HTML 应用主题样式：配色、字体、布局",
+      "description_en": "Apply themes to slides, documents, reports, HTML: colors, fonts, layouts",
       "version": "1.0.0",
       "author": "Anthropic",
-      "tags": [
-        "design",
-        "theming"
-      ],
+      "tags": ["design", "theming"],
       "path": "skills/theme-factory",
       "auto_install": true
     },
@@ -110,42 +94,33 @@
       "id": "lca-format-validator",
       "name": "LCA Format Validator",
       "description": "解析、校验和转换 LCA 数据包（ILCD XML、openLCA JSON-LD、TIDAS）。上传 zip 包时自动触发",
+      "description_en": "Parse, validate, and convert LCA data packages (ILCD XML, openLCA JSON-LD, TIDAS). Auto-triggers on zip upload",
       "version": "1.1.0",
       "author": "HiQ",
-      "tags": [
-        "lca",
-        "data",
-        "ilcd"
-      ],
+      "tags": ["lca", "data", "ilcd"],
       "path": "skills/lca-format-validator",
       "auto_install": true,
       "required": true
     },
     {
-      "id": "bom",
+      "id": "matching-bom",
       "name": "Matching BOM",
-      "description": "物料清单/原材料清单 → LCA 数据库匹配，支持 BOM、Scope 3 inventory 等任意材料表。上传 Excel/CSV 物料表时自动触发",
-      "version": "5.5.0",
+      "description": "批量匹配材料到 LCA 数据库并导出对比表。支持上传文件、粘贴清单或直接在对话中输入多条材料",
+      "description_en": "Batch-match materials to LCA databases and export comparison tables. Supports uploaded files, pasted lists, or typed materials",
+      "version": "6.0.0",
       "author": "HiQ",
-      "tags": [
-        "lca",
-        "bom",
-        "matching"
-      ],
-      "path": "skills/bom",
+      "tags": ["lca", "bom", "matching"],
+      "path": "skills/matching-bom",
       "auto_install": true
     },
     {
       "id": "data-quality-assessment",
       "name": "Data Quality Assessment",
       "description": "LCA 数据质量评估：Pedigree Matrix / PEF DQR / ILCD DQI 评分，数据集代表性分析",
+      "description_en": "LCA data quality assessment: Pedigree Matrix / PEF DQR / ILCD DQI scoring, dataset representativeness analysis",
       "version": "1.0.0",
       "author": "HiQ",
-      "tags": [
-        "lca",
-        "quality",
-        "dqi"
-      ],
+      "tags": ["lca", "quality", "dqi"],
       "path": "skills/data-quality-assessment",
       "auto_install": true
     },
@@ -153,13 +128,10 @@
       "id": "cbam-compliance",
       "name": "CBAM Compliance",
       "description": "EU CBAM 碳关税合规指南：产品范围识别、排放计算、数据需求、默认值、申报要求",
+      "description_en": "EU CBAM carbon tariff compliance: product scope, emission calculation, data requirements, default values, reporting",
       "version": "1.0.0",
       "author": "HiQ",
-      "tags": [
-        "lca",
-        "cbam",
-        "compliance"
-      ],
+      "tags": ["lca", "cbam", "compliance"],
       "path": "skills/cbam-compliance",
       "auto_install": true
     },
@@ -167,13 +139,10 @@
       "id": "scope3-guidance",
       "name": "Scope 3 Guidance",
       "description": "GHG Protocol Scope 3 指南：15 类排放分类、边界判定、计算方法、数据收集模板",
+      "description_en": "GHG Protocol Scope 3 guide: 15 emission categories, boundary scoping, calculation methods, data collection templates",
       "version": "1.0.0",
       "author": "HiQ",
-      "tags": [
-        "lca",
-        "scope3",
-        "ghg"
-      ],
+      "tags": ["lca", "scope3", "ghg"],
       "path": "skills/scope3-guidance",
       "auto_install": true
     },
@@ -181,29 +150,23 @@
       "id": "openlca-bridge",
       "name": "openLCA Bridge",
       "description": "连接本地 openLCA 2.x，导入数据、建产品系统、运行 LCIA 计算（ReCiPe / CML / EF 3.0）",
+      "description_en": "Connect to local openLCA 2.x, import data, build product systems, run LCIA calculations (ReCiPe / CML / EF 3.0)",
       "version": "1.0.1",
       "author": "HiQ",
-      "tags": [
-        "lca",
-        "openlca",
-        "calculation"
-      ],
+      "tags": ["lca", "openlca", "calculation"],
       "path": "skills/openlca-bridge",
       "auto_install": true
     },
     {
-      "id": "lca-datasets",
+      "id": "querying-lca-datasets",
       "name": "Querying LCA Datasets",
-      "description": "LCA 数据集的主技能：引导澄清、搜索数据库、展示结果表格。搜材料碳足迹、排放因子、GWP 时自动触发",
-      "version": "2.0.0",
+      "description": "查询单个或少量材料的 LCA 排放因子和碳足迹数据，对话式快速查询。批量物料清单匹配请用 matching-bom",
+      "description_en": "Search LCA emission factors for one or a few materials in conversation. For batch material list matching, use matching-bom",
+      "version": "3.0.0",
       "required": true,
       "author": "HiQ",
-      "tags": [
-        "lca",
-        "datasets",
-        "search"
-      ],
-      "path": "skills/lca-datasets",
+      "tags": ["lca", "datasets", "search"],
+      "path": "skills/querying-lca-datasets",
       "auto_install": true
     }
   ]
