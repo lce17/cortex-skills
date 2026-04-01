@@ -52,6 +52,11 @@ Available catalogs listed at: `https://lab.hiq.earth/deck/catalogs/index.txt`
 
 Try multiple terms per material (English name, Chinese name, chemical formula, abbreviation).
 
+Catalog deduplicates by `dataset_uuid`, keeping CN data first (CN > CN-province > GLO > RoW). If you need other regional variants, use `dataset_uuid` from the catalog to search via MCP:
+```
+search_lca_datasets(query="", dataset_uuid="<uuid from catalog>", enable_deduplication=false)
+```
+
 **Step B: Lookup GWP and details** (only for matched keys)
 
 ```
