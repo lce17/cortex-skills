@@ -20,7 +20,7 @@ description: 'Match material lists to LCA databases and export comparison tables
 Read → Triage → Grep catalog → Lookup GWP → Build progress.json → export_results.py → present_files
 ```
 
-**Do NOT write your own Excel generation code.** Use `export_results.py`. It already handles 4 sheets, formatting, colors, everything.
+**Prefer `export_results.py` for Excel.** It handles 4 sheets, formatting, colors. If the user needs a custom format, write a short script that calls the existing functions or does incremental modifications — don't rewrite 300 lines of openpyxl from scratch.
 
 ### 1. Read & Triage
 
@@ -88,7 +88,7 @@ This is the **fallback**, not the default path.
 
 - **system_model = cut_off, no exceptions.**
 - **Grep catalog first, MCP search only as fallback.**
-- **Use export_results.py for Excel, never write your own openpyxl code.**
+- **Prefer export_results.py for Excel.** Custom scripts OK but keep them short — don't rewrite the full export from scratch.
 - **Check `flow` field, not score.** BM25 score ≠ semantic correctness.
 
 ## Database quirks (from real testing)
