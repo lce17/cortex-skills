@@ -1,0 +1,943 @@
+{
+  "_meta": {
+    "programme": "EPD International (International EPD System)",
+    "governing_document": "General Programme Instructions (GPI) Version 5.0.1, 2025-02-27",
+    "standards": ["ISO 14025:2006", "ISO 14040", "ISO 14044", "EN 15804 (for construction products)"],
+    "template_version": "1.0",
+    "note": "Fields marked 'required' are mandatory per GPI §7.4. Fields marked 'optional' may be included. Section order must be preserved."
+  },
+
+  "sections": [
+
+    {
+      "id": "cover_page",
+      "title": "Cover Page",
+      "ref": "GPI §7.4.1",
+      "required": true,
+      "fields": [
+        {
+          "id": "product_name",
+          "label": "Product Name",
+          "type": "string",
+          "required": true,
+          "description": "Name of the declared product"
+        },
+        {
+          "id": "epd_owner_name",
+          "label": "EPD Owner Name",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "epd_owner_logo",
+          "label": "Logotype of EPD Owner",
+          "type": "image",
+          "required": true
+        },
+        {
+          "id": "epd_title_text",
+          "label": "Declaration Title",
+          "type": "fixed",
+          "required": true,
+          "value": "Environmental Product Declaration"
+        },
+        {
+          "id": "programme_name",
+          "label": "Programme",
+          "type": "fixed",
+          "required": true,
+          "value": "The International EPD® System, www.environdec.com"
+        },
+        {
+          "id": "programme_operator",
+          "label": "Programme Operator",
+          "type": "fixed",
+          "required": true,
+          "value": "EPD International AB"
+        },
+        {
+          "id": "ies_logo",
+          "label": "Logotype of International EPD System (or licensee/CLC)",
+          "type": "image",
+          "required": true,
+          "note": "If registered through a licensee, use combined licensee logotype and/or CLC"
+        },
+        {
+          "id": "epd_registration_number",
+          "label": "EPD Registration Number",
+          "type": "string",
+          "required": true,
+          "format": "EPD-IES-XXXXXXX:XXX",
+          "description": "Issued by EPD International AB"
+        },
+        {
+          "id": "version_date",
+          "label": "Version Date (Publication Date)",
+          "type": "date",
+          "required": true,
+          "format": "YYYY-MM-DD",
+          "description": "Date the verification report is signed / EPD is approved"
+        },
+        {
+          "id": "validity_date",
+          "label": "Valid Until",
+          "type": "date",
+          "required": true,
+          "format": "YYYY-MM-DD",
+          "description": "Normally 5 years from version date"
+        },
+        {
+          "id": "validity_statement",
+          "label": "Validity Statement",
+          "type": "fixed",
+          "required": true,
+          "value": "An EPD may be updated or depublished if conditions change. To find the latest version of the EPD and to confirm its validity, see www.environdec.com."
+        },
+        {
+          "id": "iso14025_conformity",
+          "label": "ISO 14025 Conformity Statement",
+          "type": "fixed",
+          "required": true,
+          "value": "In accordance with ISO 14025:2006"
+        },
+        {
+          "id": "product_image",
+          "label": "Product Image",
+          "type": "image",
+          "required": false,
+          "description": "Visual representation of the product"
+        },
+        {
+          "id": "product_brand_logo",
+          "label": "Brand/Product Logotype",
+          "type": "image",
+          "required": false,
+          "description": "One brand/product logo of the EPD owner, when relevant"
+        },
+        {
+          "id": "licensee_name",
+          "label": "Licensee Name",
+          "type": "string",
+          "required": "conditional",
+          "condition": "If registered through a regional or national licensee"
+        },
+        {
+          "id": "multiple_products_statement",
+          "label": "Multiple Products Statement",
+          "type": "string",
+          "required": "conditional",
+          "condition": "For EPDs of multiple products - state type: 'EPD of multiple products, based on the average results of the product group' OR 'based on a representative product' OR 'based on several representative products' OR 'based on worst-case results'"
+        },
+        {
+          "id": "sector_epd_statement",
+          "label": "Sector EPD Statement",
+          "type": "fixed",
+          "required": "conditional",
+          "condition": "For sector EPDs only",
+          "value": "[Statement that the EPD is a sector EPD]"
+        },
+        {
+          "id": "other_standard_conformity",
+          "label": "Other Standard Conformity",
+          "type": "string",
+          "required": false,
+          "description": "e.g., conformity with EN 15804, ISO 14067, ISO 14026"
+        },
+        {
+          "id": "dual_registration_info",
+          "label": "Dual Registration Information",
+          "type": "string",
+          "required": false,
+          "description": "Registration number and logotype of other programme if dual-registered"
+        }
+      ]
+    },
+
+    {
+      "id": "general_information",
+      "title": "General Information",
+      "ref": "GPI §7.4.2",
+      "required": true,
+      "subsections": [
+        {
+          "id": "programme_information",
+          "title": "Programme Information",
+          "ref": "GPI §7.4.2.1",
+          "required": true,
+          "fields": [
+            {
+              "id": "programme_operator_address",
+              "label": "Programme Operator Address",
+              "type": "fixed",
+              "required": true,
+              "value": "EPD International AB, Box 210 60, SE-100 31 Stockholm, Sweden. E-mail: support@environdec.com"
+            }
+          ]
+        },
+        {
+          "id": "product_category_rules",
+          "title": "Product Category Rules (PCR)",
+          "ref": "GPI §7.4.2.2, Table 2",
+          "required": true,
+          "fields": [
+            {
+              "id": "pcr_en15804_note",
+              "label": "EN 15804 Note (Construction Products)",
+              "type": "fixed",
+              "required": "conditional",
+              "condition": "For EPDs of construction products only",
+              "value": "CEN standard EN 15804 serves as the core Product Category Rules (PCR)"
+            },
+            {
+              "id": "pcr_name_and_id",
+              "label": "PCR Name, Registration Number, Version, UN CPC Code(s)",
+              "type": "string",
+              "required": true,
+              "example": "PCR 20xx:yy. [PCR Name]. Version X.Y. UN CPC [code]"
+            },
+            {
+              "id": "pcr_review_chair",
+              "label": "PCR Review Chair",
+              "type": "string",
+              "required": true,
+              "description": "Name and organisation of the review chair; contact info via programme operator"
+            },
+            {
+              "id": "cpcr_name_and_id",
+              "label": "c-PCR Name, Registration Number, Version (if applicable)",
+              "type": "string",
+              "required": "conditional",
+              "condition": "If a complementary PCR (c-PCR) applies"
+            }
+          ]
+        },
+        {
+          "id": "verification",
+          "title": "Verification",
+          "ref": "GPI §7.4.2.3, Table 3",
+          "required": true,
+          "fields": [
+            {
+              "id": "verification_type",
+              "label": "Verification Type",
+              "type": "enum",
+              "required": true,
+              "options": [
+                "Individual EPD verification without a pre-verified LCA/EPD tool",
+                "Individual EPD verification with a pre-verified LCA/EPD tool",
+                "EPD process certification without a pre-verified LCA/EPD tool",
+                "EPD process certification with a pre-verified LCA/EPD tool",
+                "Fully pre-verified EPD tool"
+              ]
+            },
+            {
+              "id": "third_party_verifier",
+              "label": "Third-Party Verifier",
+              "type": "string",
+              "required": true,
+              "description": "Name and organisation (individual verifier) OR Name of certification body (incl. address)"
+            },
+            {
+              "id": "approved_or_accredited_by",
+              "label": "Approved/Accredited By",
+              "type": "string",
+              "required": true,
+              "description": "'Approved by: The International EPD System' OR 'Accredited by: [accreditation body & accreditation number]'"
+            },
+            {
+              "id": "pre_verified_tool",
+              "label": "Pre-verified LCA/EPD Tool Name and Version",
+              "type": "string",
+              "required": "conditional",
+              "condition": "If a pre-verified tool was used"
+            },
+            {
+              "id": "tool_verifier",
+              "label": "Verifier Accountable for Tool Verification",
+              "type": "string",
+              "required": "conditional",
+              "condition": "If a pre-verified tool was used"
+            },
+            {
+              "id": "followup_involves_verifier",
+              "label": "Procedure for Follow-up Involves Third-Party Verifier",
+              "type": "boolean",
+              "required": true,
+              "description": "Yes or No - annual follow-up procedure whether EPD needs update"
+            },
+            {
+              "id": "process_certification_note",
+              "label": "EPD Process Certification Note",
+              "type": "fixed",
+              "required": "conditional",
+              "condition": "If EPD process certification was used",
+              "value": "*EPD process certification involves an accredited certification body certifying and periodically auditing the EPD process and conducting external and independent verification of EPDs that are regularly published. More information can be found in the General Programme Instructions on www.environdec.com."
+            }
+          ]
+        },
+        {
+          "id": "ownership_and_limitations",
+          "title": "Ownership and Limitations on Use of EPD",
+          "ref": "GPI §7.4.2.4",
+          "required": true,
+          "fields": [
+            {
+              "id": "ownership_statement",
+              "label": "Ownership Statement",
+              "type": "fixed",
+              "required": true,
+              "value": "The EPD owner has the sole ownership, liability, and responsibility for the EPD."
+            },
+            {
+              "id": "comparability_statement",
+              "label": "Comparability Statement",
+              "type": "fixed",
+              "required": true,
+              "value": "EPDs within the same product category but published in different EPD programmes, may not be comparable. For two EPDs to be comparable, they shall be based on the same PCR (including the same first-digit version number) or be based on fully aligned PCRs or versions of PCRs; cover products with identical functions, technical performances and use (e.g. identical declared/functional units); have identical scope in terms of included life-cycle stages (unless the excluded life-cycle stage is demonstrated to be insignificant); apply identical impact assessment methods (including the same version of characterisation factors); and be valid at the time of comparison."
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "id": "epd_owner_information",
+      "title": "Information about EPD Owner",
+      "ref": "GPI §7.4.3",
+      "required": true,
+      "fields": [
+        {
+          "id": "owner_address",
+          "label": "Address and Contact Information",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "owner_description",
+          "label": "Description of the Organisation",
+          "type": "string",
+          "required": true,
+          "description": "May include ISO certifications (ISO 9001, 14001), EMAS, SA 8000, supply chain info, etc."
+        },
+        {
+          "id": "lca_practitioner_contact",
+          "label": "LCA Practitioner Contact Information",
+          "type": "string",
+          "required": false,
+          "description": "Name and contact info of the organisation carrying out the LCA"
+        },
+        {
+          "id": "owner_image",
+          "label": "Organisation Image",
+          "type": "image",
+          "required": false
+        }
+      ]
+    },
+
+    {
+      "id": "product_information",
+      "title": "Product Information",
+      "ref": "GPI §7.4.4",
+      "required": true,
+      "fields": [
+        {
+          "id": "product_name_and_id",
+          "label": "Product Name and Identification",
+          "type": "string",
+          "required": true,
+          "description": "Unambiguous identification by standards, concessions, or other means"
+        },
+        {
+          "id": "product_image",
+          "label": "Product Image",
+          "type": "image",
+          "required": true
+        },
+        {
+          "id": "un_cpc_code",
+          "label": "UN CPC Code",
+          "type": "string",
+          "required": true,
+          "description": "UN Central Product Classification code if applicable"
+        },
+        {
+          "id": "other_product_codes",
+          "label": "Other Product Classification Codes",
+          "type": "object",
+          "required": false,
+          "fields": [
+            { "id": "cpv", "label": "CPV (Common Procurement Vocabulary)", "type": "string" },
+            { "id": "unspsc", "label": "UNSPSC", "type": "string" },
+            { "id": "nace_cpa", "label": "NACE/CPA", "type": "string" },
+            { "id": "anzsic", "label": "ANZSIC", "type": "string" },
+            { "id": "gtin", "label": "GTIN (Global Trade Item Number)", "type": "string" }
+          ]
+        },
+        {
+          "id": "product_description",
+          "label": "Product Description",
+          "type": "string",
+          "required": true,
+          "description": "Technical performance, application/intended use, key functionalities, main manufacturing processes, technical/actual lifespan"
+        },
+        {
+          "id": "production_site_location",
+          "label": "Location of Production Site(s)",
+          "type": "string",
+          "required": true,
+          "description": "At minimum city/municipality"
+        },
+        {
+          "id": "more_info_websites",
+          "label": "References to Relevant Websites",
+          "type": "string",
+          "required": false
+        }
+      ]
+    },
+
+    {
+      "id": "content_declaration",
+      "title": "Content Declaration",
+      "ref": "GPI §7.4.5",
+      "required": "conditional",
+      "condition": "Required for tangible products; may be omitted for services if PCR specifies",
+      "fields": [
+        {
+          "id": "product_mass",
+          "label": "Mass of One Unit of Product (as purchased or per declared unit)",
+          "type": "number",
+          "unit": "kg",
+          "required": true
+        },
+        {
+          "id": "product_content_table",
+          "label": "Product Content Declaration Table",
+          "type": "table",
+          "required": true,
+          "columns": [
+            { "id": "material_name", "label": "Material / Chemical Substance", "required": true },
+            { "id": "mass_kg", "label": "Mass (kg)", "required": true },
+            { "id": "post_consumer_recycled_pct", "label": "Post-consumer Recycled Material (mass-%)", "required": false },
+            { "id": "biogenic_pct", "label": "Biogenic Material (mass-%)", "required": false },
+            { "id": "biogenic_kg_c", "label": "Biogenic Material (kg C/product or declared unit)", "required": false }
+          ],
+          "notes": [
+            "Must cover 100% of one unit of product",
+            "Declare post-consumer recycled content if >5%; may declare if ≤5%",
+            "Declare biogenic content if >5%; may declare if ≤5%",
+            "Pre-consumer recycled content may also be declared separately",
+            "Proprietary materials may use generic terms or value ranges"
+          ]
+        },
+        {
+          "id": "packaging_content_table",
+          "label": "Distribution Packaging Content Declaration",
+          "type": "table",
+          "required": "conditional",
+          "condition": "When applicable",
+          "columns": [
+            { "id": "material_name", "label": "Packaging Material", "required": true },
+            { "id": "mass_kg", "label": "Mass (kg)", "required": true },
+            { "id": "mass_pct", "label": "Mass-% vs product", "required": false },
+            { "id": "biogenic_kg_c", "label": "Biogenic Material (kg C/product or declared unit)", "required": false }
+          ]
+        },
+        {
+          "id": "consumer_packaging_info",
+          "label": "Consumer Packaging Description",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "svhc_table",
+          "label": "Hazardous Substances (SVHC) Declaration Table",
+          "type": "table",
+          "required": "conditional",
+          "condition": "Required if SVHC candidate list substances >0.1% of product weight",
+          "columns": [
+            { "id": "substance_name", "label": "Substance Name", "required": true },
+            { "id": "ec_no", "label": "EC No.", "required": true },
+            { "id": "cas_no", "label": "CAS No.", "required": true },
+            { "id": "mass_pct", "label": "Mass-% per functional or declared unit", "required": true }
+          ],
+          "reference": "ECHA SVHC Candidate List: https://echa.europa.eu/candidate-list-table"
+        }
+      ]
+    },
+
+    {
+      "id": "lca_information",
+      "title": "LCA Information",
+      "ref": "GPI §7.4.6",
+      "required": true,
+      "fields": [
+        {
+          "id": "modules_declared_table",
+          "label": "Modules Declared and Geographical Scope",
+          "type": "table",
+          "required": true,
+          "description": "Use 'X' for declared, 'ND' for not declared. Report geographical scope by country code(s) or region name(s).",
+          "structure": {
+            "product_stage": {
+              "A1": { "label": "Raw Material Supply", "mandatory_for": "cradle-to-gate and beyond" },
+              "A2": { "label": "Transport", "mandatory_for": "cradle-to-gate and beyond" },
+              "A3": { "label": "Manufacturing", "mandatory_for": "cradle-to-gate and beyond" }
+            },
+            "construction_installation_stage": {
+              "A4": { "label": "Transport from Gate to Site", "mandatory_for": "cradle-to-grave" },
+              "A5": { "label": "Installation/Construction", "mandatory_for": "cradle-to-grave" }
+            },
+            "use_stage": {
+              "B1": { "label": "Use" },
+              "B2": { "label": "Maintenance" },
+              "B3": { "label": "Repair" },
+              "B4": { "label": "Replacement" },
+              "B5": { "label": "Refurbishment" },
+              "B6": { "label": "Operational Energy Use" },
+              "B7": { "label": "Operational Water Use" }
+            },
+            "end_of_life_stage": {
+              "C1": { "label": "De-construction/Demolition" },
+              "C2": { "label": "Transport" },
+              "C3": { "label": "Waste Processing" },
+              "C4": { "label": "Disposal" }
+            },
+            "beyond_system_boundary": {
+              "D": { "label": "Reuse/Recovery/Recycling Potential" }
+            }
+          }
+        },
+        {
+          "id": "declared_functional_unit",
+          "label": "Declared Unit / Functional Unit",
+          "type": "string",
+          "required": true,
+          "description": "Include conversion factor to mass if mass is not used as unit. Include physical properties (density, area density, thickness, etc.) for downstream modelling."
+        },
+        {
+          "id": "reference_service_life",
+          "label": "Reference Service Life (RSL)",
+          "type": "string",
+          "required": "conditional",
+          "condition": "Where applicable"
+        },
+        {
+          "id": "system_boundary",
+          "label": "Description of System Boundary",
+          "type": "string",
+          "required": true,
+          "description": "'cradle-to-gate', 'cradle-to-gate with options', 'cradle-to-grave', or other as defined by PCR"
+        },
+        {
+          "id": "excluded_lifecycle_stages",
+          "label": "Excluded Life-cycle Stages",
+          "type": "string",
+          "required": true,
+          "description": "Information on which life-cycle stages are not considered, with justification"
+        },
+        {
+          "id": "process_flow_diagram",
+          "label": "Process Flow Diagram / System Diagram",
+          "type": "image",
+          "required": true,
+          "description": "Shows main processes, life-cycle stages and system boundary. Must show when end-of-waste state is reached for input/output flows."
+        },
+        {
+          "id": "lca_software",
+          "label": "LCA Software Name and Version",
+          "type": "string",
+          "required": false
+        },
+        {
+          "id": "databases_used",
+          "label": "Database(s) Used",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "data_quality_summary",
+          "label": "Data Quality Assessment Summary",
+          "type": "string",
+          "required": true,
+          "description": "Summary covering temporal, geographical, and technological representativeness. Reference to EN 15941 for construction products."
+        },
+        {
+          "id": "data_sources_reference_years",
+          "label": "Data Sources, Reference Years, and Share of Primary Data",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "time_representativeness",
+          "label": "Time Representativeness",
+          "type": "string",
+          "required": true,
+          "description": "Year(s) covered by data used for LCA calculation"
+        },
+        {
+          "id": "infrastructure_modelling",
+          "label": "Modelling of Infrastructure/Capital Goods",
+          "type": "string",
+          "required": "conditional",
+          "condition": "If relevant"
+        },
+        {
+          "id": "downstream_scenarios",
+          "label": "Description of Downstream Stage Scenarios",
+          "type": "string",
+          "required": "conditional",
+          "condition": "If modules A4-C and/or D are declared"
+        },
+        {
+          "id": "characterisation_methods",
+          "label": "Characterisation Methods for Environmental Performance Indicators",
+          "type": "table",
+          "required": true,
+          "description": "List all characterisation methods with source and version (e.g., 'GWP100, EN 15804, Version: EF 3.1, February 2023')",
+          "columns": [
+            { "id": "indicator", "label": "Indicator" },
+            { "id": "method", "label": "Characterisation Method" },
+            { "id": "version", "label": "Version" }
+          ]
+        },
+        {
+          "id": "additional_lca_info",
+          "label": "Additional LCA Information",
+          "type": "string",
+          "required": false,
+          "description": "Cut-off rules, data quality, allocation methods, other methodological choices, sensitivity/uncertainty analysis results"
+        }
+      ]
+    },
+
+    {
+      "id": "environmental_performance",
+      "title": "Environmental Performance",
+      "ref": "GPI §7.4.7, Annex A §A.8",
+      "required": true,
+      "fields": [
+        {
+          "id": "impact_category_indicators",
+          "label": "Impact Category Indicators",
+          "type": "table",
+          "required": true,
+          "note": "Values only or 'ND' (Not Declared). No blank cells, no hyphens. Use '0' only for calculated-zero values. 2 significant digits recommended.",
+          "indicators": [
+            {
+              "id": "GWP-fossil",
+              "label": "Global Warming Potential – Fossil",
+              "short": "GWP-fossil",
+              "unit": "kg CO2 eq.",
+              "required": true,
+              "disclaimer": null
+            },
+            {
+              "id": "GWP-biogenic",
+              "label": "Global Warming Potential – Biogenic",
+              "short": "GWP-biogenic",
+              "unit": "kg CO2 eq.",
+              "required": true,
+              "disclaimer": null
+            },
+            {
+              "id": "GWP-luluc",
+              "label": "Global Warming Potential – Land Use and Land Use Change",
+              "short": "GWP-luluc",
+              "unit": "kg CO2 eq.",
+              "required": true,
+              "disclaimer": null
+            },
+            {
+              "id": "GWP-total",
+              "label": "Global Warming Potential – Total",
+              "short": "GWP-total",
+              "unit": "kg CO2 eq.",
+              "required": true,
+              "disclaimer": null
+            },
+            {
+              "id": "ODP",
+              "label": "Ozone Layer Depletion Potential",
+              "short": "ODP",
+              "unit": "kg CFC-11 eq.",
+              "required": true,
+              "disclaimer": null
+            },
+            {
+              "id": "AP",
+              "label": "Acidification Potential, Accumulated Exceedance",
+              "short": "AP",
+              "unit": "mol H+ eq.",
+              "required": true,
+              "disclaimer": null
+            },
+            {
+              "id": "EP-freshwater",
+              "label": "Eutrophication Potential – Freshwater",
+              "short": "EP-freshwater",
+              "unit": "kg P eq.",
+              "required": true,
+              "disclaimer": null
+            },
+            {
+              "id": "EP-marine",
+              "label": "Eutrophication Potential – Marine",
+              "short": "EP-marine",
+              "unit": "kg N eq.",
+              "required": true,
+              "disclaimer": null
+            },
+            {
+              "id": "EP-terrestrial",
+              "label": "Eutrophication Potential – Terrestrial",
+              "short": "EP-terrestrial",
+              "unit": "mol N eq.",
+              "required": true,
+              "disclaimer": null
+            },
+            {
+              "id": "POCP",
+              "label": "Photochemical Ozone Creation Potential (NMVOC)",
+              "short": "POCP",
+              "unit": "kg NMVOC eq.",
+              "required": true,
+              "disclaimer": null
+            },
+            {
+              "id": "ADP-minerals",
+              "label": "Abiotic Depletion Potential – Minerals and Metals",
+              "short": "ADP-minerals&metals",
+              "unit": "kg Sb eq.",
+              "required": true,
+              "disclaimer": "Use with care – high uncertainty"
+            },
+            {
+              "id": "ADP-fossil",
+              "label": "Abiotic Depletion Potential – Fossil Resources",
+              "short": "ADP-fossil",
+              "unit": "MJ, net calorific value",
+              "required": true,
+              "disclaimer": "Use with care – high uncertainty"
+            },
+            {
+              "id": "WDP",
+              "label": "Water Deprivation Potential",
+              "short": "WDP",
+              "unit": "m³ world eq. deprived",
+              "required": true,
+              "disclaimer": "Use with care – limited experience with indicator"
+            }
+          ],
+          "additional_optional_indicators": [
+            {
+              "id": "PM",
+              "label": "Particulate Matter – Potential incidence of disease",
+              "short": "PM",
+              "unit": "Disease incidence",
+              "required": false
+            },
+            {
+              "id": "IRP",
+              "label": "Ionising Radiation – Human health",
+              "short": "IRP",
+              "unit": "kBq U235 eq.",
+              "required": false
+            },
+            {
+              "id": "ETP-fw",
+              "label": "Eco-toxicity (Freshwater)",
+              "short": "ETP-fw",
+              "unit": "CTUe",
+              "required": false
+            },
+            {
+              "id": "HTP-c",
+              "label": "Human Toxicity – Cancer",
+              "short": "HTP-c",
+              "unit": "CTUh",
+              "required": false
+            },
+            {
+              "id": "HTP-nc",
+              "label": "Human Toxicity – Non-cancer",
+              "short": "HTP-nc",
+              "unit": "CTUh",
+              "required": false
+            },
+            {
+              "id": "SQP",
+              "label": "Land Use – Soil Quality Potential",
+              "short": "SQP",
+              "unit": "dimensionless",
+              "required": false
+            }
+          ],
+          "modules": ["A1", "A2", "A3", "A1-A3", "A4", "A5", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "C1", "C2", "C3", "C4", "D"]
+        },
+        {
+          "id": "resource_use_indicators",
+          "label": "Resource Use Indicators",
+          "type": "table",
+          "required": true,
+          "indicators": [
+            { "id": "PERE", "label": "Use of Renewable Primary Energy as energy carrier", "unit": "MJ, net calorific value", "required": true },
+            { "id": "PERM", "label": "Use of Renewable Primary Energy as raw material", "unit": "MJ, net calorific value", "required": true },
+            { "id": "PERT", "label": "Total Use of Renewable Primary Energy", "unit": "MJ, net calorific value", "required": true },
+            { "id": "PENRE", "label": "Use of Non-Renewable Primary Energy as energy carrier", "unit": "MJ, net calorific value", "required": true },
+            { "id": "PENRM", "label": "Use of Non-Renewable Primary Energy as raw material", "unit": "MJ, net calorific value", "required": true },
+            { "id": "PENRT", "label": "Total Use of Non-Renewable Primary Energy", "unit": "MJ, net calorific value", "required": true },
+            { "id": "SM", "label": "Use of Secondary Material", "unit": "kg", "required": false },
+            { "id": "RSF", "label": "Use of Renewable Secondary Fuels", "unit": "MJ, net calorific value", "required": false },
+            { "id": "NRSF", "label": "Use of Non-Renewable Secondary Fuels", "unit": "MJ, net calorific value", "required": false },
+            { "id": "FW", "label": "Net Use of Fresh Water", "unit": "m³", "required": false }
+          ]
+        },
+        {
+          "id": "waste_indicators",
+          "label": "Waste Indicators",
+          "type": "table",
+          "required": false,
+          "indicators": [
+            { "id": "HWD", "label": "Hazardous Waste Disposed", "unit": "kg", "required": false },
+            { "id": "NHWD", "label": "Non-Hazardous Waste Disposed", "unit": "kg", "required": false },
+            { "id": "RWD", "label": "Radioactive Waste Disposed", "unit": "kg", "required": false }
+          ]
+        },
+        {
+          "id": "output_flow_indicators",
+          "label": "Output Flow Indicators",
+          "type": "table",
+          "required": false,
+          "indicators": [
+            { "id": "CRU", "label": "Components for Re-use", "unit": "kg", "required": false },
+            { "id": "MFR", "label": "Materials for Recycling", "unit": "kg", "required": false },
+            { "id": "MER", "label": "Materials for Energy Recovery", "unit": "kg", "required": false },
+            { "id": "EEE", "label": "Exported Energy – Electricity", "unit": "MJ per energy carrier", "required": false },
+            { "id": "EET", "label": "Exported Energy – Thermal", "unit": "MJ per energy carrier", "required": false }
+          ]
+        },
+        {
+          "id": "results_disclaimer",
+          "label": "Results Disclaimer",
+          "type": "fixed",
+          "required": true,
+          "value": "The environmental performance results are relative expressions and do not predict impacts on category endpoints, the exceeding of thresholds, safety margins or risks."
+        },
+        {
+          "id": "end_of_life_usage_note",
+          "label": "End-of-Life Results Usage Note",
+          "type": "fixed",
+          "required": "conditional",
+          "condition": "If EPD covers end-of-life stage",
+          "value": "The results of the end-of-life stage (module C) should be considered when using the results of the production stage (modules A1-A3)."
+        }
+      ]
+    },
+
+    {
+      "id": "additional_environmental_information",
+      "title": "Additional Environmental Information",
+      "ref": "GPI §7.4.8",
+      "required": false,
+      "description": "Additional environmentally relevant information not derived from LCA. Must be substantiated, verifiable, specific, accurate, not misleading. Quantitative preferred over qualitative. NO carbon-neutrality claims or GHG reduction claims based on mass balance approach.",
+      "example_topics": [
+        "Release of dangerous substances to indoor air, soil, water during use stage",
+        "Instructions for proper use (energy/water minimisation)",
+        "Instructions for proper maintenance and service",
+        "Key parts determining product durability",
+        "Recycling procedures and environmental benefits",
+        "Reuse methods and end-of-life disposal procedures",
+        "Environmental management system information"
+      ]
+    },
+
+    {
+      "id": "additional_social_economic_information",
+      "title": "Additional Social and Economic Information",
+      "ref": "GPI §7.4.9",
+      "required": false,
+      "description": "Optional. Must be substantiated, verifiable, specific, accurate, not misleading. Quantitative preferred. May include supply chain management, social responsibility activities."
+    },
+
+    {
+      "id": "sector_epd_information",
+      "title": "Information Related to Sector EPDs",
+      "ref": "GPI §7.4.10",
+      "required": "conditional",
+      "condition": "Required for sector EPDs only",
+      "fields": [
+        {
+          "id": "contributing_manufacturers",
+          "label": "List of Contributing Manufacturers",
+          "type": "list",
+          "required": true
+        },
+        {
+          "id": "selection_and_averaging_description",
+          "label": "Description of Site/Product Selection and Averaging Method",
+          "type": "string",
+          "required": true
+        },
+        {
+          "id": "sector_epd_statement",
+          "label": "Sector EPD Statement",
+          "type": "string",
+          "required": true,
+          "description": "States that document covers average values for an entire or partial product category, specifying percentage of representativeness, and that declared product is an average not available for purchase"
+        }
+      ]
+    },
+
+    {
+      "id": "version_history",
+      "title": "Version History",
+      "ref": "GPI §7.4.11",
+      "required": true,
+      "description": "Include current and all previous versions with version dates. First version = 'original version of the EPD'. Each subsequent version: describe differences vs previous version.",
+      "fields": [
+        {
+          "id": "history_entries",
+          "label": "Version History Entries",
+          "type": "array",
+          "required": true,
+          "item_fields": [
+            { "id": "version_date", "label": "Version Date", "type": "date", "format": "YYYY-MM-DD" },
+            { "id": "description", "label": "Description of Changes", "type": "string" }
+          ]
+        }
+      ]
+    },
+
+    {
+      "id": "abbreviations",
+      "title": "Abbreviations",
+      "ref": "GPI §7.4.12",
+      "required": true,
+      "description": "List all abbreviations used in the EPD"
+    },
+
+    {
+      "id": "references",
+      "title": "References",
+      "ref": "GPI §7.4.13",
+      "required": true,
+      "description": "List all sources referred to in the EPD and LCA report. Must include GPI (with version number) and PCR (registration number, name, version).",
+      "mandatory_references": [
+        "EPD International (2025) General Programme Instructions for the International EPD System. Version 5.0.1. www.environdec.com.",
+        "[PCR registration number]. [PCR name]. Version [X.Y]."
+      ]
+    }
+  ],
+
+  "units_and_quantities_rules": {
+    "ref": "GPI §7.2",
+    "significant_digits": 2,
+    "scientific_notation_allowed": true,
+    "decimal_separator": "period (.) or comma (,) - must be stated if ambiguous",
+    "thousand_separator": "space",
+    "date_format": "YYYY-MM-DD (ISO 8601)",
+    "table_values": "numeric values or 'ND' (Not Declared) only - no blank cells, no hyphens"
+  }
+}

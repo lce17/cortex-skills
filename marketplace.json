@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-04-01T17:00:00Z",
+  "updated_at": "2026-04-02T09:00:00Z",
   "skills": [
     {
       "id": "feedback",
@@ -156,6 +156,17 @@
       "tags": ["lca", "openlca", "calculation"],
       "path": "skills/openlca-bridge",
       "auto_install": true
+    },
+    {
+      "id": "epd-report",
+      "name": "EPD Report",
+      "description": "生成符合 EPD International (GPI 5.0.1) 或 EPDItaly (Rev.7.1) 规范的 III 型环境产品声明（EPD）Word 报告",
+      "description_en": "Generate Type III Environmental Product Declaration (EPD) Word reports compliant with EPD International (GPI 5.0.1) or EPDItaly (Rev.7.1)",
+      "version": "1.0.0",
+      "author": "HiQ",
+      "tags": ["lca", "epd", "report", "docx"],
+      "path": "skills/epd-report",
+      "auto_install": false
     },
     {
       "id": "querying-lca-datasets",
