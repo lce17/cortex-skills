@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-03-29T02:00:00Z",
+  "updated_at": "2026-04-02T00:00:00Z",
   "skills": [
     {
       "id": "feedback",
@@ -205,6 +205,22 @@
       ],
       "path": "skills/lca-datasets",
       "auto_install": true
+    },
+    {
+      "id": "generating-epd-reports",
+      "name": "EPD Report",
+      "description": "生成符合 ISO 14025 & EN 15804:2012+A2:2019 的 EPD 环境产品声明（Word + PDF），支持 EPD International (GPI 5.0.1) 和 EPDItaly (Rev 7.1)",
+      "description_en": "Generate ISO 14025 / EN 15804:2012+A2:2019 compliant EPD reports (Word + PDF). Supports EPD International (GPI 5.0.1) and EPDItaly (Rev 7.1).",
+      "version": "1.1.0",
+      "author": "HiQ",
+      "tags": [
+        "lca",
+        "epd",
+        "document",
+        "compliance"
+      ],
+      "path": "skills/generating-epd-reports",
+      "auto_install": false
     }
   ]
 }

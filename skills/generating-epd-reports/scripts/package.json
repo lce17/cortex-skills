@@ -1,0 +1,9 @@
+{
+  "name": "epd-report-scripts",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Scripts for EPD report generation. Run 'npm install' before first use.",
+  "dependencies": {
+    "docx": "^8.5.0"
+  }
+}
